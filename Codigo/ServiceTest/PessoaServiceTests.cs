@@ -562,6 +562,87 @@ namespace ServiceTest
             // Confirma que o registro continua existindo.
             Assert.AreEqual(1, context.Pessoas.Count());
         }
+        [TestMethod]
+            public void GetPendingDeliveryRegistrations_DeveRetornarSomenteEntregadoresPendentes()
+            {
+                // Arrange
+                var pendente = CriarPessoaParaValidacao(50,
+                    new PessoaPerfil { Papel = "E", Status = "P" });
+                var aprovado = CriarPessoaParaValidacao(51,
+                    new PessoaPerfil { Papel = "E", Status = "A" });
 
+                context.Pessoas.AddRange(pendente, aprovado);
+                context.SaveChanges();
+
+                // Act
+                var resultado = servicePessoa.GetPendingDeliveryRegistrations().ToList();
+
+                // Assert
+                Assert.HasCount(1, resultado);
+                Assert.AreEqual(50u, resultado[0].Id);
+            }
+
+        [TestMethod]
+        public void ApproveRegistration_DeveAtivarPerfilEntregadorPendente()
+        {
+            // Arrange
+            context.Pessoas.Add(CriarPessoaParaValidacao(52,
+                new PessoaPerfil { Papel = "E", Status = "P" }));
+            context.SaveChanges();
+
+            // Act
+            servicePessoa.ApproveRegistration(52);
+
+            // Assert
+            var perfil = context.PessoaPerfis
+                .Single(p => p.IdPessoa == 52 && p.Papel == "E");
+
+            Assert.AreEqual("A", perfil.Status);
+        }
+
+        [TestMethod]
+        public void RejectRegistration_DeveInativarPerfilESalvarMotivo()
+        {
+            // Arrange
+            context.Pessoas.Add(CriarPessoaParaValidacao(53,
+                new PessoaPerfil { Papel = "E", Status = "P" }));
+            context.SaveChanges();
+
+            // Act
+            servicePessoa.RejectRegistration(53, "Documento ilegível");
+
+            // Assert
+            var perfil = context.PessoaPerfis
+                .Single(p => p.IdPessoa == 53 && p.Papel == "E");
+            var pessoa = servicePessoa.Get(53);
+
+            Assert.AreEqual("I", perfil.Status);
+            Assert.IsNotNull(pessoa);
+            Assert.AreEqual("Documento ilegível", pessoa.MotivoRejeicao);
+        }
+        private static Pessoa CriarPessoaParaValidacao(
+    uint id,
+    params PessoaPerfil[] perfis)
+        {
+            var pessoa = new Pessoa
+            {
+                Id = id,
+                Nome = $"Pessoa {id}",
+                Cpf = id.ToString().PadLeft(11, '0'),
+                Email = $"pessoa{id}@example.com",
+                Telefone = "79999999999",
+                DataNascimento = new DateTime(2000, 1, 1),
+                Papel = "S",
+                Status = "A"
+            };
+
+            foreach (var perfil in perfis)
+            {
+                perfil.IdPessoa = id;
+                pessoa.PessoaPerfis.Add(perfil);
+            }
+
+            return pessoa;
+        }
     }
 }
