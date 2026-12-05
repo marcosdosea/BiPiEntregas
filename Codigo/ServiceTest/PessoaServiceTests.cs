@@ -583,21 +583,40 @@ namespace ServiceTest
             }
 
         [TestMethod]
-        public void ApproveRegistration_DeveAtivarPerfilEntregadorPendente()
+        public void ApproveRegistration_DeveAprovarSomentePerfilEntregador()
         {
             // Arrange
-            context.Pessoas.Add(CriarPessoaParaValidacao(52,
-                new PessoaPerfil { Papel = "E", Status = "P" }));
+            var pessoa = CriarPessoaParaValidacao(
+                60,
+                new PessoaPerfil { Papel = "S", Status = "A" },
+                new PessoaPerfil { Papel = "E", Status = "P" }
+            );
+
+            context.Pessoas.Add(pessoa);
             context.SaveChanges();
+            context.ChangeTracker.Clear();
 
             // Act
-            servicePessoa.ApproveRegistration(52);
+            servicePessoa.ApproveRegistration(60);
+
+            // Limpa o rastreamento para verificar
+            // os valores persistidos no banco.
+            context.ChangeTracker.Clear();
 
             // Assert
-            var perfil = context.PessoaPerfis
-                .Single(p => p.IdPessoa == 52 && p.Papel == "E");
+            var perfis = context.PessoaPerfis
+                .Where(p => p.IdPessoa == 60)
+                .ToList();
 
-            Assert.AreEqual("A", perfil.Status);
+            Assert.HasCount(2, perfis);
+
+            var solicitante = perfis.Single(p => p.Papel == "S");
+            var entregador = perfis.Single(p => p.Papel == "E");
+
+            Assert.AreEqual("A", solicitante.Status);
+            Assert.AreEqual("A", entregador.Status);
+
+            Assert.AreEqual(1, context.Pessoas.Count());
         }
 
         [TestMethod]

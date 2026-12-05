@@ -86,6 +86,30 @@ public class AdministradorControllerTests
     }
 
     [TestMethod]
+    public void Aprovar_QuandoCadastroNaoExiste_DeveExibirErro()
+        {
+            // Arrange
+            pessoaServiceMock
+                .Setup(service => service.ApproveRegistration(999))
+                .Throws(new KeyNotFoundException(
+                    "Cadastro não encontrado."));
+
+            // Act
+            var resultado = controller.Aprovar(999);
+
+            // Assert
+            VerificarRedirecionamento(resultado);
+
+            Assert.AreEqual(
+                "Cadastro não encontrado.",
+                controller.TempData["Erro"]);
+
+            pessoaServiceMock.Verify(
+                service => service.ApproveRegistration(999),
+                Times.Once);
+        }
+
+    [TestMethod]
     public void Rejeitar_QuandoMotivoValido_DeveExibirSucessoERedirecionar()
     {
         // Arrange
