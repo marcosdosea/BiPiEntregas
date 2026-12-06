@@ -1,9 +1,12 @@
-﻿using System.Collections.Generic;
+﻿
+using System;
+using System.Collections.Generic;
 
 namespace Core.Service
 {
     public interface ISolicitacaoEntregaService
     {
+        // CSU01 - Manter Solicitação de Entrega
         uint Create(Solicitacaoentrega solicitacaoEntrega);
         void Edit(Solicitacaoentrega solicitacaoEntrega);
         void Delete(uint id);
@@ -11,19 +14,29 @@ namespace Core.Service
         IEnumerable<Solicitacaoentrega> GetAll();
 
         decimal CalculateShipping(decimal peso);
+
+        // CSU05 - Acompanhar Entrega
         void Assess(uint id, byte nota, string? comentario);
         void ReportProblem(uint id, string descricao);
 
-        // CSU05 - AcompanharEntrega
-
-        // Consultar as entregas de um solicitante.
         IEnumerable<Solicitacaoentrega> GetBySolicitante(
             uint idSolicitante);
 
-        // Consultar uma entrega específica, verificando
-        // se pertence ao solicitante informado.
         Solicitacaoentrega? GetByIdAndSolicitante(
             uint idSolicitacao,
             uint idSolicitante);
+
+        // CSU06 - Consultar Histórico
+        IEnumerable<Solicitacaoentrega> GetHistory(
+            uint idPessoa,
+            string perfil,
+            DateTime? dataInicio = null,
+            DateTime? dataFim = null,
+            string? status = null);
+
+        Solicitacaoentrega? GetHistoryDetails(
+            uint idSolicitacao,
+            uint idPessoa,
+            string perfil);
     }
 }

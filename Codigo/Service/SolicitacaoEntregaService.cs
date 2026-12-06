@@ -112,7 +112,130 @@ namespace Service
                     s.IdSolicitante == idSolicitante);
         }
 
-        // CSU01 - Calcular frete
+        // CSU06 - CONSULTAR HISTÓRICO DE ENTREGAS
+
+        // Consulta o histórico de um Solicitante ou Entregador.
+        // Permite filtrar por período e status.
+        public IEnumerable<Solicitacaoentrega> GetHistory(
+            uint idPessoa,
+            string perfil,
+            DateTime? dataInicio = null,
+            DateTime? dataFim = null,
+            string? status = null)
+        {
+            var query = CreateHistoryQuery(idPessoa, perfil);
+
+            // Verifica se o período informado é válido.
+            if (dataInicio.HasValue &&
+                dataFim.HasValue &&
+                dataInicio.Value.Date > dataFim.Value.Date)
+            {
+                throw new ArgumentException(
+                    "A data inicial não pode ser posterior à data final.");
+            }
+
+            // Filtra pela data inicial.
+            if (dataInicio.HasValue)
+            {
+                var inicio = dataInicio.Value.Date;
+
+                query = query.Where(s =>
+                    s.DataCriacao >= inicio);
+            }
+
+            // Filtra pela data final, incluindo o dia inteiro.
+            if (dataFim.HasValue)
+            {
+                var fim = dataFim.Value.Date;
+
+                if (fim < DateTime.MaxValue.Date)
+                {
+                    var limiteExclusivo = fim.AddDays(1);
+
+                    query = query.Where(s =>
+                        s.DataCriacao < limiteExclusivo);
+                }
+            }
+
+            // Filtra pelo status, quando informado.
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                var statusNormalizado =
+                    status.Trim().ToUpperInvariant();
+
+                if (statusNormalizado != "CONCLUIDA" &&
+                    statusNormalizado != STATUS_CANCELADA)
+                {
+                    throw new ArgumentException(
+                        "Status inválido para o histórico.",
+                        nameof(status));
+                }
+
+                query = query.Where(s =>
+                    s.Status == statusNormalizado);
+            }
+
+            // Retorna as entregas mais recentes primeiro.
+            return query
+                .OrderByDescending(s => s.DataCriacao)
+                .ThenByDescending(s => s.Id)
+                .ToList();
+        }
+
+        // Consulta os detalhes de uma entrega do histórico,
+        // respeitando o usuário e seu perfil.
+        public Solicitacaoentrega? GetHistoryDetails(
+            uint idSolicitacao,
+            uint idPessoa,
+            string perfil)
+        {
+            if (idSolicitacao == 0)
+            {
+                return null;
+            }
+
+            return CreateHistoryQuery(idPessoa, perfil)
+                .FirstOrDefault(s =>
+                    s.Id == idSolicitacao);
+        }
+
+        // Método auxiliar compartilhado pelas consultas do CSU06.
+        // Restringe os registros ao usuário informado.
+        private IQueryable<Solicitacaoentrega> CreateHistoryQuery(
+            uint idPessoa,
+            string perfil)
+        {
+            if (idPessoa == 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(idPessoa));
+            }
+
+            // Apenas entregas em estados finais.
+            var query = _context.Solicitacaoentregas
+                .AsNoTracking()
+                .Where(s =>
+                    s.Status == "CONCLUIDA" ||
+                    s.Status == STATUS_CANCELADA);
+
+            return perfil?.Trim().ToUpperInvariant() switch
+            {
+                // Histórico do Solicitante.
+                "S" => query.Where(s =>
+                    s.IdSolicitante == idPessoa),
+
+                // Histórico do Entregador.
+                "E" => query.Where(s =>
+                    s.IdEntregador == idPessoa),
+
+                _ => throw new ArgumentException(
+                    "Perfil inválido para consulta do histórico.",
+                    nameof(perfil))
+            };
+        }
+
+        // CSU01 - CALCULAR FRETE
+
         public decimal CalculateShipping(decimal peso)
         {
             if (peso <= 0)
