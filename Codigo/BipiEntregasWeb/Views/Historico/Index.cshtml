@@ -1,0 +1,253 @@
+﻿@model IEnumerable<BipiEntregasWeb.Models.SolicitacaoEntregaViewModel>
+@using System.Globalization
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "Histórico de Entregas";
+
+    var entregas = Model.ToList();
+
+    var dataInicio = Context.Request.Query["dataInicio"].ToString();
+    var dataFim = Context.Request.Query["dataFim"].ToString();
+    var status = Context.Request.Query["status"].ToString();
+
+    var cultura = CultureInfo.GetCultureInfo("pt-BR");
+
+    var concluidas = entregas
+        .Where(e => e.Status == "CONCLUIDA")
+        .ToList();
+
+    var totalFretes = concluidas.Sum(e => e.ValorFrete);
+
+    var statusOpcoes = new List<SelectListItem>
+    {
+        new() {
+            Text = "Todos os status",
+            Value = "",
+            Selected = string.IsNullOrEmpty(status)
+        },
+        new() {
+            Text = "Concluída",
+            Value = "CONCLUIDA",
+            Selected = status == "CONCLUIDA"
+        },
+        new() {
+            Text = "Cancelada",
+            Value = "CANCELADA",
+            Selected = status == "CANCELADA"
+        }
+    };
+}
+
+<div class="container py-4">
+
+    <!-- CABEÇALHO -->
+    <div class="mb-4">
+        <h1 class="fw-bold">Histórico de Entregas</h1>
+        <p class="text-muted">
+            Consulte suas entregas anteriores e seus detalhes.
+        </p>
+    </div>
+
+    <!-- RESUMO -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">
+                        Entregas no resultado
+                    </p>
+
+                    <h2 class="fw-bold">
+                        @entregas.Count
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">
+                        Entregas concluídas
+                    </p>
+
+                    <h2 class="fw-bold text-success">
+                        @concluidas.Count
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">
+                        Fretes de entregas concluídas
+                    </p>
+
+                    <h2 class="fw-bold">
+                        @totalFretes.ToString("C", cultura)
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FILTROS -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+
+            <h5 class="mb-3">Filtrar histórico</h5>
+
+            <form asp-controller="Historico"
+                  asp-action="Index"
+                  method="get">
+
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label"
+                               for="dataInicio">
+                            Data inicial
+                        </label>
+
+                        <input type="date"
+                               id="dataInicio"
+                               name="dataInicio"
+                               value="@dataInicio"
+                               class="form-control" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label"
+                               for="dataFim">
+                            Data final
+                        </label>
+
+                        <input type="date"
+                               id="dataFim"
+                               name="dataFim"
+                               value="@dataFim"
+                               class="form-control" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label"
+                               for="status">
+                            Status
+                        </label>
+
+                        <select id="status"
+                                name="status"
+                                class="form-select"
+                                asp-items="statusOpcoes">
+                        </select>
+                    </div>
+
+                </div>
+
+                <p class="text-muted small mt-3 mb-2">
+                    O período considera a data de criação
+                    da solicitação.
+                </p>
+
+                <div class="d-flex gap-2">
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Filtrar
+                    </button>
+
+                    <a asp-controller="Historico"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        Limpar
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+    <!-- LISTAGEM -->
+    <h4 class="mb-3">Entregas anteriores</h4>
+
+    @if (!entregas.Any())
+    {
+        <div class="alert alert-info">
+            Nenhuma entrega encontrada para os filtros
+            informados.
+        </div>
+    }
+    else
+    {
+        foreach (var entrega in entregas)
+        {
+            <div class="card shadow-sm mb-3">
+
+                <div class="card-body">
+
+                    <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-2 mb-3">
+
+                        <h5 class="mb-0">
+                            Pedido #@entrega.Id
+                        </h5>
+
+                        @if (entrega.Status == "CONCLUIDA")
+                        {
+                            <span class="badge bg-success">
+                                Concluída
+                            </span>
+                        }
+                        else if (entrega.Status == "CANCELADA")
+                        {
+                            <span class="badge bg-secondary">
+                                Cancelada
+                            </span>
+                        }
+                    </div>
+
+                    <p class="mb-2">
+                        <strong>Origem:</strong>
+                        @entrega.RuaOrigem,
+                        @entrega.NumeroOrigem -
+                        @entrega.CidadeOrigem
+                    </p>
+
+                    <p class="mb-2">
+                        <strong>Destino:</strong>
+                        @entrega.RuaDestino,
+                        @entrega.NumeroDestino -
+                        @entrega.CidadeDestino
+                    </p>
+
+                    <p class="mb-2">
+                        <strong>Data da solicitação:</strong>
+                        @entrega.DataCriacao.ToString("dd/MM/yyyy")
+                    </p>
+
+                    <p class="mb-3">
+                        <strong>Valor do frete:</strong>
+                        @entrega.ValorFrete.ToString("C", cultura)
+                    </p>
+
+                    <a asp-controller="Historico"
+                       asp-action="Details"
+                       asp-route-id="@entrega.Id"
+                       class="btn btn-outline-primary">
+                        Ver detalhes
+                    </a>
+
+                </div>
+
+            </div>
+        }
+    }
+
+</div>
