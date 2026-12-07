@@ -60,6 +60,32 @@ namespace ServiceTest
             };
         }
 
+        private void AdicionarEntregadorAprovado(uint id)
+        {
+            var pessoa = new Pessoa
+            {
+                Id = id,
+                Nome = $"Entregador {id}",
+                Cpf = id.ToString().PadLeft(11, '0'),
+                Email = $"entregador{id}@example.com",
+                Telefone = "79999999999",
+                DataNascimento = new DateTime(2000, 1, 1),
+                Papel = "S",
+                Status = "A"
+            };
+
+            pessoa.PessoaPerfis.Add(new PessoaPerfil
+            {
+                IdPessoa = id,
+                Papel = "E",
+                Status = "A",
+                Pessoa = pessoa
+            });
+
+            context.Pessoas.Add(pessoa);
+            context.SaveChanges();
+        }
+
         // ---------- GET ----------
 
         [TestMethod]
@@ -398,6 +424,95 @@ namespace ServiceTest
             Assert.AreEqual(70u, encontrada.Id);
             Assert.IsNull(deOutraPessoa);
             Assert.IsNull(inexistente);
+        }
+
+        [TestMethod]
+        public void GetPendingForDelivery_DeveRetornarSolicitacoesDisponiveisEmOrdem()
+        {
+            // Arrange
+            AdicionarEntregadorAprovado(90);
+
+            var primeira = NovaSolicitacao(81);
+            primeira.DataCriacao = new DateTime(2026, 11, 17);
+
+            var segunda = NovaSolicitacao(82);
+            segunda.DataCriacao = new DateTime(2026, 11, 18);
+
+            var atribuida = NovaSolicitacao(83);
+            atribuida.IdEntregador = 91;
+
+            var emAndamento = NovaSolicitacao(84, "EM_ANDAMENTO");
+
+            context.Solicitacaoentregas.AddRange(
+                primeira, segunda, atribuida, emAndamento);
+            context.SaveChanges();
+
+            // Act
+            var resultado = serviceSolicitacaoEntrega
+                .GetPendingForDelivery(90)
+                .ToList();
+
+            // Assert
+            Assert.HasCount(2, resultado);
+            CollectionAssert.AreEqual(
+                new uint[] { 81, 82 },
+                resultado.Select(s => s.Id).ToArray());
+        }
+
+        [TestMethod]
+        public void AcceptDeliveryRequest_QuandoDadosSaoValidos_DeveAtribuirEntregadorEAtualizarStatus()
+        {
+            // Arrange
+            AdicionarEntregadorAprovado(90);
+            context.Solicitacaoentregas.Add(NovaSolicitacao(85));
+            context.SaveChanges();
+
+            // Act
+            serviceSolicitacaoEntrega.AcceptDeliveryRequest(85, 90);
+            context.ChangeTracker.Clear();
+
+            // Assert
+            var solicitacao = context.Solicitacaoentregas.Find(85u);
+
+            Assert.IsNotNull(solicitacao);
+            Assert.AreEqual(90u, solicitacao.IdEntregador);
+            Assert.AreEqual("EM_ANDAMENTO", solicitacao.Status);
+        }
+
+        [TestMethod]
+        public void GetPendingForDelivery_QuandoEntregadorNaoEstaAprovado_DeveLancarExcecao()
+        {
+            // Act / Assert
+            Assert.ThrowsExactly<InvalidOperationException>(
+                () => serviceSolicitacaoEntrega.GetPendingForDelivery(99));
+        }
+
+        [TestMethod]
+        public void AcceptDeliveryRequest_QuandoSolicitacaoNaoExiste_DeveLancarExcecao()
+        {
+            // Arrange
+            AdicionarEntregadorAprovado(90);
+
+            // Act / Assert
+            Assert.ThrowsExactly<KeyNotFoundException>(
+                () => serviceSolicitacaoEntrega.AcceptDeliveryRequest(999, 90));
+        }
+
+        [TestMethod]
+        public void AcceptDeliveryRequest_QuandoSolicitacaoJaFoiAtribuida_DeveLancarExcecao()
+        {
+            // Arrange
+            AdicionarEntregadorAprovado(90);
+
+            var solicitacao = NovaSolicitacao(86);
+            solicitacao.IdEntregador = 91;
+
+            context.Solicitacaoentregas.Add(solicitacao);
+            context.SaveChanges();
+
+            // Act / Assert
+            Assert.ThrowsExactly<InvalidOperationException>(
+                () => serviceSolicitacaoEntrega.AcceptDeliveryRequest(86, 90));
         }
     }
 }
