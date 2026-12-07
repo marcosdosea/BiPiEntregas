@@ -1,0 +1,232 @@
+﻿@model BipiEntregasWeb.Models.SolicitacaoEntregaViewModel
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Detalhes da Entrega";
+
+    var cultura = CultureInfo.GetCultureInfo("pt-BR");
+
+    var statusDescricao = Model.Status switch
+    {
+        "CONCLUIDA" => "Concluída",
+        "CANCELADA" => "Cancelada",
+        _ => Model.Status
+    };
+
+    var statusClasse = Model.Status switch
+    {
+        "CONCLUIDA" => "bg-success",
+        "CANCELADA" => "bg-secondary",
+        _ => "bg-info"
+    };
+}
+
+<div class="container py-4">
+
+    <!-- CABEÇALHO -->
+    <div class="d-flex justify-content-between
+        align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+            <h1 class="fw-bold mb-1">
+                Detalhes da Entrega
+            </h1>
+
+            <p class="text-muted mb-0">
+                Consulte as informações da entrega selecionada.
+            </p>
+        </div>
+
+        <a asp-controller="Historico"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            Voltar ao histórico
+        </a>
+
+    </div>
+
+    <!-- INFORMAÇÕES GERAIS -->
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header bg-light">
+            <h5 class="mb-0">
+                Informações da Solicitação
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <strong>Código da entrega</strong>
+                    <p class="mb-0">
+                        #@Model.Id
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Status</strong>
+                    <div class="mt-1">
+                        <span class="badge @statusClasse">
+                            @statusDescricao
+                        </span>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Data da solicitação</strong>
+                    <p class="mb-0">
+                        @Model.DataCriacao.ToString("dd/MM/yyyy HH:mm")
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Valor do frete</strong>
+                    <p class="mb-0">
+                        @Model.ValorFrete.ToString("C", cultura)
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ENDEREÇO DE ORIGEM -->
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header bg-light">
+            <h5 class="mb-0">
+                Endereço de Origem
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-8">
+                    <strong>Rua</strong>
+                    <p class="mb-0">@Model.RuaOrigem</p>
+                </div>
+
+                <div class="col-md-4">
+                    <strong>Número</strong>
+                    <p class="mb-0">@Model.NumeroOrigem</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Bairro</strong>
+                    <p class="mb-0">@Model.BairroOrigem</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Cidade</strong>
+                    <p class="mb-0">@Model.CidadeOrigem</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>CEP</strong>
+                    <p class="mb-0">@Model.CepOrigem</p>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ENDEREÇO DE DESTINO -->
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header bg-light">
+            <h5 class="mb-0">
+                Endereço de Destino
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-8">
+                    <strong>Rua</strong>
+                    <p class="mb-0">@Model.RuaDestino</p>
+                </div>
+
+                <div class="col-md-4">
+                    <strong>Número</strong>
+                    <p class="mb-0">@Model.NumeroDestino</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Bairro</strong>
+                    <p class="mb-0">@Model.BairroDestino</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Cidade</strong>
+                    <p class="mb-0">@Model.CidadeDestino</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>CEP</strong>
+                    <p class="mb-0">@Model.CepDestino</p>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- INFORMAÇÕES DO ITEM -->
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header bg-light">
+            <h5 class="mb-0">
+                Informações do Item
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-12">
+                    <strong>Descrição</strong>
+                    <p class="mb-0">
+                        @Model.DescricaoItem
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Peso</strong>
+                    <p class="mb-0">
+                        @Model.Peso.ToString("N2", cultura) kg
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Dimensões</strong>
+                    <p class="mb-0">
+                        @Model.Dimensoes
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- NAVEGAÇÃO -->
+    <div class="d-flex justify-content-end">
+
+        <a asp-controller="Historico"
+           asp-action="Index"
+           class="btn btn-primary">
+            Voltar ao Histórico
+        </a>
+
+    </div>
+
+</div>
