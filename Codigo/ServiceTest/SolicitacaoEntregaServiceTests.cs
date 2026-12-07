@@ -343,5 +343,61 @@ namespace ServiceTest
             Assert.ThrowsExactly<NotImplementedException>(
                 () => serviceSolicitacaoEntrega.ReportProblem(1, "Item danificado"));
         }
+
+        [TestMethod]
+        public void GetBySolicitante_DeveRetornarSomenteEntregasDoSolicitanteEmOrdemRecente()
+        {
+            // Arrange
+            var antiga = NovaSolicitacao(60);
+            antiga.IdSolicitante = 7;
+            antiga.DataCriacao = new DateTime(2026, 11, 17);
+
+            var recente = NovaSolicitacao(61, "EM_ANDAMENTO");
+            recente.IdSolicitante = 7;
+            recente.DataCriacao = new DateTime(2026, 11, 19);
+
+            var deOutraPessoa = NovaSolicitacao(62);
+            deOutraPessoa.IdSolicitante = 8;
+            deOutraPessoa.DataCriacao = new DateTime(2026, 11, 20);
+
+            context.Solicitacaoentregas.AddRange(antiga, recente, deOutraPessoa);
+            context.SaveChanges();
+
+            // Act
+            var resultado = serviceSolicitacaoEntrega
+                .GetBySolicitante(7)
+                .ToList();
+
+            // Assert
+            Assert.HasCount(2, resultado);
+            CollectionAssert.AreEqual(
+                new uint[] { 61, 60 },
+                resultado.Select(s => s.Id).ToArray());
+        }
+
+        [TestMethod]
+        public void GetByIdAndSolicitante_DeveRetornarEntregaSomenteParaSeuSolicitante()
+        {
+            // Arrange
+            var solicitacao = NovaSolicitacao(70);
+            solicitacao.IdSolicitante = 7;
+
+            context.Solicitacaoentregas.Add(solicitacao);
+            context.SaveChanges();
+
+            // Act
+            var encontrada = serviceSolicitacaoEntrega
+                .GetByIdAndSolicitante(70, 7);
+            var deOutraPessoa = serviceSolicitacaoEntrega
+                .GetByIdAndSolicitante(70, 8);
+            var inexistente = serviceSolicitacaoEntrega
+                .GetByIdAndSolicitante(999, 7);
+
+            // Assert
+            Assert.IsNotNull(encontrada);
+            Assert.AreEqual(70u, encontrada.Id);
+            Assert.IsNull(deOutraPessoa);
+            Assert.IsNull(inexistente);
+        }
     }
 }
