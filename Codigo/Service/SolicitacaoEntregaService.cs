@@ -112,6 +112,71 @@ namespace Service
                     s.IdSolicitante == idSolicitante);
         }
 
+        public IEnumerable<Solicitacaoentrega> GetPendingForDelivery(uint idEntregador)
+        {
+            EnsureApprovedDeliveryProfile(idEntregador);
+
+            return _context.Solicitacaoentregas
+                .AsNoTracking()
+                .Where(s => s.Status == STATUS_PENDENTE && s.IdEntregador == null)
+                .OrderBy(s => s.DataCriacao)
+                .ToList();
+        }
+
+        public void AcceptDeliveryRequest(uint idSolicitacao, uint idEntregador)
+        {
+            if (idSolicitacao == 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(idSolicitacao));
+            }
+
+            EnsureApprovedDeliveryProfile(idEntregador);
+
+            var solicitacao = _context.Solicitacaoentregas.Find(idSolicitacao);
+
+            if (solicitacao == null)
+            {
+                throw new KeyNotFoundException("Solicitação não encontrada.");
+            }
+
+            if (solicitacao.Status != STATUS_PENDENTE || solicitacao.IdEntregador != null)
+            {
+                throw new InvalidOperationException(
+                    "Esta solicitação não está mais disponível.");
+            }
+
+            solicitacao.IdEntregador = idEntregador;
+            solicitacao.Status = "EM_ANDAMENTO";
+
+            _context.SaveChanges();
+        }
+
+        private void EnsureApprovedDeliveryProfile(uint idEntregador)
+        {
+            if (idEntregador == 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(idEntregador));
+            }
+
+            var possuiPerfilEntregadorAtivo =
+                _context.PessoaPerfis.Any(p =>
+                    p.IdPessoa == idEntregador &&
+                    p.Papel == "E" &&
+                    p.Status == "A");
+
+            var cadastroAntigoAtivo =
+                _context.Pessoas.Any(p =>
+                    p.Id == idEntregador &&
+                    p.Papel == "E" &&
+                    p.Status == "A");
+
+            if (!possuiPerfilEntregadorAtivo && !cadastroAntigoAtivo)
+            {
+                throw new InvalidOperationException(
+                    "É necessário possuir um perfil de entregador aprovado.");
+            }
+        }
+
         // CSU06 - CONSULTAR HISTÓRICO DE ENTREGAS
 
         // Consulta o histórico de um Solicitante ou Entregador.

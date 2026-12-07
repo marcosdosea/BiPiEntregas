@@ -26,6 +26,10 @@ namespace Core.Service
             uint idSolicitacao,
             uint idSolicitante);
 
+        IEnumerable<Solicitacaoentrega> GetPendingForDelivery(uint idEntregador);
+
+        void AcceptDeliveryRequest(uint idSolicitacao, uint idEntregador);
+
         // CSU06 - Consultar Histórico
         IEnumerable<Solicitacaoentrega> GetHistory(
             uint idPessoa,
