@@ -6,6 +6,7 @@ using Core.Service;
 using BipiEntregasWeb.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using System.Diagnostics.CodeAnalysis;
@@ -75,6 +76,9 @@ public class EntregadorControllerTests
                 Session = sessao
             }
         };
+        controller.TempData = new TempDataDictionary(
+            controller.HttpContext,
+            Mock.Of<ITempDataProvider>());
     }
 
     [TestMethod]
@@ -252,6 +256,9 @@ public class EntregadorControllerTests
         // Assert
         var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
         Assert.AreEqual("SolicitacoesDisponiveis", redirect.ActionName);
+        Assert.AreEqual(
+            "Solicitação aceita. A entrega está em andamento.",
+            controller.TempData["Mensagem"]);
 
         solicitacaoEntregaServiceMock.Verify(
             service => service.AcceptDeliveryRequest(20, 7),
@@ -292,8 +299,11 @@ public class EntregadorControllerTests
         var resultado = controller.AceitarSolicitacao(20);
 
         // Assert
-        var conflict = Assert.IsInstanceOfType<ObjectResult>(resultado);
-        Assert.AreEqual(409, conflict.StatusCode);
+        var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
+        Assert.AreEqual("SolicitacoesDisponiveis", redirect.ActionName);
+        Assert.AreEqual(
+            "Esta solicitação não está mais disponível.",
+            controller.TempData["Erro"]);
     }
 
     // =========================================================
@@ -682,7 +692,59 @@ public class EntregadorControllerTests
             Times.Once);
     }
 
-  
+    [TestMethod]
+    public void RecusarSolicitacao_QuandoNaoEstaLogado_DeveRedirecionarParaLogin()
+    {
+        var resultado = controller.RecusarSolicitacao(20);
+
+        var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
+        Assert.AreEqual("Login", redirect.ActionName);
+        Assert.AreEqual("Pessoa", redirect.ControllerName);
+    }
+
+    [TestMethod]
+    public void RecusarSolicitacao_QuandoPerfilAtivoNaoEhEntregador_DeveRetornar403()
+    {
+        sessao.SetInt32("IdPessoa", 7);
+        sessao.SetString("PerfilAtivo", "S");
+
+        var resultado = controller.RecusarSolicitacao(20);
+
+        var status = Assert.IsInstanceOfType<StatusCodeResult>(resultado);
+        Assert.AreEqual(403, status.StatusCode);
+    }
+
+    [TestMethod]
+    public void RecusarSolicitacao_QuandoIdEhZero_DeveRetornarBadRequest()
+    {
+        sessao.SetInt32("IdPessoa", 7);
+        sessao.SetString("PerfilAtivo", "E");
+
+        var resultado = controller.RecusarSolicitacao(0);
+
+        Assert.IsInstanceOfType<BadRequestResult>(resultado);
+    }
+
+    [TestMethod]
+    public void RecusarSolicitacao_QuandoEntregadorEstaAutenticado_DeveRedirecionarEInformarQueContinuaPendente()
+    {
+        sessao.SetInt32("IdPessoa", 7);
+        sessao.SetString("PerfilAtivo", "E");
+
+        var resultado = controller.RecusarSolicitacao(20);
+
+        var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
+        Assert.AreEqual("SolicitacoesDisponiveis", redirect.ActionName);
+        Assert.AreEqual(
+            "Solicitação recusada. Ela continua pendente e disponível.",
+            controller.TempData["Mensagem"]);
+
+        solicitacaoEntregaServiceMock.Verify(
+            service => service.AcceptDeliveryRequest(
+                It.IsAny<uint>(),
+                It.IsAny<uint>()),
+            Times.Never);
+    }
 
     [TestMethod]
     public async Task Edit_QuandoModeloValido_DeveAtualizarEntregadorERedirecionarParaIndex()

@@ -1,0 +1,67 @@
+﻿@model IEnumerable<SolicitacaoEntregaViewModel>
+
+@{
+    ViewData["Title"] = "Solicitações disponíveis";
+}
+
+<h1>Solicitações disponíveis</h1>
+<p class="text-muted">
+    Escolha uma solicitação para iniciar a entrega.
+</p>
+
+@if (Model == null || !Model.Any())
+{
+    <div class="alert alert-info" role="status">
+        Não há solicitações disponíveis no momento.
+    </div>
+}
+else
+{
+    @foreach (var solicitacao in Model)
+    {
+        <article class="card mb-3">
+            <div class="card-body">
+                <h2 class="h5">Solicitação BIP-@solicitacao.Id</h2>
+
+                <p>
+                    <strong>Origem:</strong>
+                    @solicitacao.RuaOrigem, @solicitacao.NumeroOrigem —
+                    @solicitacao.BairroOrigem, @solicitacao.CidadeOrigem
+                </p>
+
+                <p>
+                    <strong>Destino:</strong>
+                    @solicitacao.RuaDestino, @solicitacao.NumeroDestino —
+                    @solicitacao.BairroDestino, @solicitacao.CidadeDestino
+                </p>
+
+                <p><strong>Item:</strong> @solicitacao.DescricaoItem</p>
+                <p><strong>Peso:</strong> @solicitacao.Peso kg</p>
+                <p><strong>Frete:</strong> @solicitacao.ValorFrete.ToString("C")</p>
+
+                <form asp-controller="Entregador"
+                      asp-action="AceitarSolicitacao"
+                      asp-route-id="@solicitacao.Id"
+                      method="post">
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="btn btn-primary">
+                        Aceitar solicitação
+                    </button>
+                </form>
+
+                <form asp-controller="Entregador"
+                      asp-action="RecusarSolicitacao"
+                      asp-route-id="@solicitacao.Id"
+                      method="post"
+                      class="d-inline">
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="btn btn-outline-secondary">
+                        Recusar solicitação
+                    </button>
+                </form>
+            </div>
+        </article>
+    }
+}

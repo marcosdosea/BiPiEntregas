@@ -125,6 +125,9 @@ namespace BipiEntregasWeb.Controllers
                     id,
                     (uint)idPessoa.Value);
 
+                TempData["Mensagem"] =
+                    "Solicitação aceita. A entrega está em andamento.";
+
                 return RedirectToAction(nameof(SolicitacoesDisponiveis));
             }
             catch (KeyNotFoundException)
@@ -137,8 +140,36 @@ namespace BipiEntregasWeb.Controllers
             }
             catch (InvalidOperationException ex)
             {
-                return Conflict(ex.Message);
+                TempData["Erro"] = ex.Message;
+                return RedirectToAction(nameof(SolicitacoesDisponiveis));
             }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult RecusarSolicitacao(uint id)
+        {
+            var idPessoa = HttpContext.Session.GetInt32("IdPessoa");
+
+            if (idPessoa == null || idPessoa <= 0)
+            {
+                return RedirectToAction("Login", "Pessoa");
+            }
+
+            if (HttpContext.Session.GetString("PerfilAtivo") != "E")
+            {
+                return StatusCode(403);
+            }
+
+            if (id == 0)
+            {
+                return BadRequest();
+            }
+
+            TempData["Mensagem"] =
+                "Solicitação recusada. Ela continua pendente e disponível.";
+
+            return RedirectToAction(nameof(SolicitacoesDisponiveis));
         }
 
         // GET: Entregador/Create

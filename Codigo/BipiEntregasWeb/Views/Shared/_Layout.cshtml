@@ -101,6 +101,18 @@
                                 </a>
                             </li>
 
+                            @if (Context.Session.GetString("PerfilAtivo") == "E")
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark"
+                                       asp-area=""
+                                       asp-controller="Entregador"
+                                       asp-action="SolicitacoesDisponiveis">
+                                        Solicitações disponíveis
+                                    </a>
+                                </li>
+                            }
+
                             <li class="nav-item">
                                 <a class="nav-link text-dark"
                                    asp-area=""
@@ -132,8 +144,15 @@
 
                 @if (TempData["Mensagem"] != null)
                 {
-                    <div class="alert alert-success">
+                    <div class="alert alert-success" role="status">
                         @TempData["Mensagem"]
+                    </div>
+                }
+
+                @if (TempData["Erro"] is string erro)
+                {
+                    <div class="alert alert-warning" role="alert">
+                        @erro
                     </div>
                 }
 
