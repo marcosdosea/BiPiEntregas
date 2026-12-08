@@ -5,7 +5,7 @@ using System.Linq;
 using Core;
 using Core.Service;
 using Microsoft.EntityFrameworkCore;
-
+using Microsoft.AspNetCore.Identity;
 namespace Service
 {
     public class PessoaService : IPessoaService
@@ -246,5 +246,42 @@ namespace Service
 
             return pessoa;
         }
+
+
+        public Pessoa? Autenticar(string email, string senha)
+        {
+            if (string.IsNullOrWhiteSpace(email) ||
+                string.IsNullOrWhiteSpace(senha))
+            {
+                return null;
+            }
+
+            var pessoa = _context.Pessoas
+                .AsNoTracking()
+                .FirstOrDefault(p =>
+                    p.Email == email.Trim() &&
+                    p.Status == "A");
+
+            if (pessoa == null ||
+                string.IsNullOrWhiteSpace(pessoa.SenhaHash))
+            {
+                return null;
+            }
+
+            var hasher = new PasswordHasher<Pessoa>();
+
+            var resultado = hasher.VerifyHashedPassword(
+                pessoa,
+                pessoa.SenhaHash,
+                senha);
+
+            if (resultado == PasswordVerificationResult.Failed)
+            {
+                return null;
+            }
+
+            return pessoa;
+        }
+
     }
 }

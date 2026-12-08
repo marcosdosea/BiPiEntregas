@@ -1,3 +1,4 @@
+
 using BipiEntregasWeb.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
@@ -6,20 +7,37 @@ namespace BipiEntregasWeb.Controllers
 {
     public class HomeController : Controller
     {
+        // Página inicial do sistema
         public IActionResult Index()
         {
             return View();
         }
 
+        // Tela de abertura da BiPi Entregas
+        // GET: Home/Splash
+        [HttpGet]
+        public IActionResult Home()
+        {
+            return View();
+        }
+
+        // Página de privacidade
         public IActionResult Privacy()
         {
             return View();
         }
 
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        [ResponseCache(
+            Duration = 0,
+            Location = ResponseCacheLocation.None,
+            NoStore = true)]
         public IActionResult Error()
         {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+            return View(new ErrorViewModel
+            {
+                RequestId = Activity.Current?.Id
+                    ?? HttpContext.TraceIdentifier
+            });
         }
     }
 }

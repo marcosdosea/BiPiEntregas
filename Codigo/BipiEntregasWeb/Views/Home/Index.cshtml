@@ -1,8 +1,41 @@
 ﻿@{
-    ViewData["Title"] = "BiPi Entregas";
+    ViewData["Title"] = "Bem-vindo à BiPi";
+    ViewData["AuthPage"] = true;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="bipi-auth bipi-splash-page">
+    <div class="bipi-splash-card">
+
+        <div class="bipi-splash-center">
+
+            <div class="bipi-splash-logo">
+                <span class="bipi-splash-name">
+                    BiPi<span class="bipi-splash-dot">●</span>
+                </span>
+
+                <span class="bipi-splash-subtitle">
+                    ENTREGAS
+                </span>
+            </div>
+
+            <p class="bipi-splash-slogan">
+                BIPOUU, CHEGOUUU!
+            </p>
+
+        </div>
+
+        <div class="bipi-splash-globe"
+             aria-hidden="true">
+            <div class="bipi-globe-line"></div>
+            <div class="bipi-globe-line second"></div>
+            <div class="bipi-globe-line third"></div>
+        </div>
+
+        <a asp-controller="Pessoa"
+           asp-action="Login"
+           class="bipi-splash-enter">
+            Entrar
+        </a>
+
+    </div>
 </div>

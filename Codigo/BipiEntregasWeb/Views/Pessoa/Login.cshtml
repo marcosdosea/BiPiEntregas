@@ -1,55 +1,108 @@
 @{
-    ViewData["Title"] = "Acessar Conta";
+    ViewData["Title"] = "Entrar";
+    ViewData["AuthPage"] = true;
 }
 
-@* Tela_002 - Acessar conta.
-   Após o login, o perfil da pessoa fica guardado na sessão
-   como perfil ativo (usado pelo UC07 - Alternar Perfil). *@
+<div class="bipi-auth">
+    <div class="bipi-auth-card">
 
-<div class="row justify-content-center">
-    <div class="col-md-4">
-
-        <div class="text-center mb-4">
-            <div class="border d-inline-block px-5 py-2">
-                <div class="fs-3 fw-bold">BiPi°</div>
-                <div class="small fw-bold">ENTREGAS</div>
+        <header class="bipi-auth-header">
+            <div class="bipi-logo">
+                <span class="bipi-logo-name">
+                    BiPi<span class="bipi-logo-pin"></span>
+                </span>
+                <span class="bipi-logo-subtitle">ENTREGAS</span>
             </div>
-            <p class="text-muted mt-2">Bem-vindo ao BiPi</p>
-        </div>
+            <p class="bipi-welcome">Bem-vindo ao BiPi</p>
+        </header>
 
-        <form asp-action="Login" method="post">
+        <form asp-controller="Pessoa"
+              asp-action="Login"
+              method="post"
+              class="bipi-login-form">
+
             @Html.AntiForgeryToken()
 
             <div asp-validation-summary="All"
-                 class="text-danger"></div>
+                 class="bipi-validation"
+                 role="alert">
+            </div>
 
-            <div class="form-group">
-                <label for="email" class="control-label fw-bold">E-MAIL</label>
-                <input type="email" id="email" name="email"
-                       class="form-control"
-                       placeholder="Digite seu e-mail"
+            <div class="bipi-field">
+                <label for="email">EMAIL</label>
+
+                <input type="email"
+                       id="email"
+                       name="email"
+                       placeholder="Digite seu email"
+                       autocomplete="email"
+                       maxlength="75"
                        required />
             </div>
 
-            @* TODO: trocar o CPF pela senha quando existir no banco (CSU02). *@
-            <div class="form-group mt-3">
-                <label for="cpf" class="control-label fw-bold">CPF</label>
-                <input type="password" id="cpf" name="cpf"
-                       class="form-control"
-                       placeholder="Digite seu CPF (somente números)"
-                       maxlength="11"
-                       required />
+            <div class="bipi-field">
+                <label for="senha">SENHA</label>
+
+                <div class="bipi-password-wrapper">
+                    <input type="password"
+                           id="senha"
+                           name="senha"
+                           placeholder="Digite sua senha"
+                           autocomplete="current-password"
+                           required />
+
+                    <button type="button"
+                            id="toggleSenha"
+                            class="bipi-password-toggle"
+                            aria-label="Mostrar senha"
+                            aria-pressed="false">
+                        Mostrar
+                    </button>
+                </div>
             </div>
 
-            <div class="d-grid mt-4">
-                <input type="submit" value="Entrar"
-                       class="btn btn-dark" />
-            </div>
+            <button type="submit" class="bipi-btn-primary">
+                Entrar
+            </button>
+
         </form>
 
-        <p class="text-center text-muted mt-4">
-            Não tem uma conta?
-            <a asp-action="Create" class="fw-bold">Cadastre-se</a>
-        </p>
+        <footer class="bipi-auth-footer">
+            <span>Não tem uma conta?</span>
+            <a asp-controller="Pessoa" asp-action="Create">
+                Cadastre-se
+            </a>
+        </footer>
+
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const input = document.getElementById("senha");
+            const toggle = document.getElementById("toggleSenha");
+
+            if (!input || !toggle) {
+                return;
+            }
+
+            toggle.addEventListener("click", function () {
+                const mostrar = input.type === "password";
+
+                input.type = mostrar ? "text" : "password";
+                toggle.textContent = mostrar ? "Ocultar" : "Mostrar";
+
+                toggle.setAttribute(
+                    "aria-pressed",
+                    String(mostrar)
+                );
+
+                toggle.setAttribute(
+                    "aria-label",
+                    mostrar ? "Ocultar senha" : "Mostrar senha"
+                );
+            });
+        });
+    </script>
+}

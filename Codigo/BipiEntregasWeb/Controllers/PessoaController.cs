@@ -217,50 +217,56 @@ namespace BipiEntregasWeb.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+
         // GET: PessoaController/Login
         public ActionResult Login()
         {
             return View();
         }
 
+        // GET: PessoaController/CadastroGoogle
+        [HttpGet]
+        public IActionResult CadastroGoogle()
+        {
+            return View();
+        }
+
+
         // POST: PessoaController/Login
+
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Login(string email, string cpf)
+        public ActionResult Login(string email, string senha)
         {
             if (string.IsNullOrWhiteSpace(email) ||
-                string.IsNullOrWhiteSpace(cpf))
+                string.IsNullOrWhiteSpace(senha))
             {
                 ModelState.AddModelError(
                     string.Empty,
-                    "Informe o e-mail e o CPF.");
+                    "Informe o e-mail e a senha.");
 
                 return View();
             }
 
-            // Somente cadastros ativos podem acessar o sistema.
-            // TODO: trocar o CPF pela senha quando existir no banco (CSU02).
-            var pessoa = _pessoaService.GetAll("A")
-                .FirstOrDefault(p =>
-                    p.Email == email &&
-                    p.Cpf == cpf);
+            var pessoa = _pessoaService.Autenticar(email, senha);
 
             if (pessoa == null)
             {
                 ModelState.AddModelError(
                     string.Empty,
-                    "E-mail ou CPF inválidos, ou cadastro não está ativo.");
+                    "E-mail ou senha inválidos, ou cadastro não autorizado.");
 
                 return View();
             }
 
-            // Guarda o usuário logado e o perfil ativo na sessão.
-            // O perfil ativo é usado pelo caso de uso Alternar Perfil (UC07).
-            HttpContext.Session.SetInt32("IdPessoa", (int)pessoa.Id);
+            HttpContext.Session.Clear();
+
+            HttpContext.Session.SetInt32("IdPessoa", checked((int)pessoa.Id));
             HttpContext.Session.SetString("NomePessoa", pessoa.Nome);
             HttpContext.Session.SetString("PerfilAtivo", pessoa.Papel);
 
             return RedirectToAction("Index", "Home");
         }
+
     }
 }

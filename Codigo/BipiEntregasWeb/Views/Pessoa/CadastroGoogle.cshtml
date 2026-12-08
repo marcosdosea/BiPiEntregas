@@ -1,0 +1,102 @@
+﻿@{
+    ViewData["Title"] = "Cadastro via Google";
+    ViewData["AuthPage"] = true;
+}
+
+<div class="bipi-auth bipi-register">
+    <div class="bipi-auth-card bipi-register-card bipi-google-card">
+
+        <header class="bipi-register-header">
+
+            <div class="bipi-register-top">
+                <a asp-controller="Pessoa"
+                   asp-action="Login"
+                   class="bipi-back-button"
+                   aria-label="Voltar ao login">
+                    &#8249;
+                </a>
+
+                <div class="bipi-google-heading">
+                    <span class="bipi-register-step">
+                        CADASTRO
+                    </span>
+                    <small>via Google</small>
+                </div>
+            </div>
+
+            <h1>Criar Conta</h1>
+
+            <p>
+                Complete seu cadastro para começar
+                a usar o BiPi.
+            </p>
+
+        </header>
+
+        <div class="bipi-register-form">
+
+            <div class="bipi-field">
+                <label for="googleCpf">CPF</label>
+                <input id="googleCpf"
+                       type="text"
+                       inputmode="numeric"
+                       placeholder="000.000.000-00"
+                       maxlength="14" />
+
+                <small>
+                    Verificamos se já existe um cadastro.
+                </small>
+            </div>
+
+            <div class="bipi-field">
+                <label for="googleNome">
+                    NOME E SOBRENOME
+                </label>
+                <input id="googleNome"
+                       type="text"
+                       placeholder="Seu nome completo"
+                       autocomplete="name" />
+            </div>
+
+            <div class="bipi-field">
+                <label for="googleTelefone">
+                    TELEFONE
+                </label>
+                <input id="googleTelefone"
+                       type="tel"
+                       placeholder="(00) 00000-0000"
+                       autocomplete="tel" />
+            </div>
+
+            <div class="bipi-field">
+                <label for="googleNascimento">
+                    DATA DE NASCIMENTO
+                </label>
+                <input id="googleNascimento"
+                       type="date" />
+            </div>
+
+            <label class="bipi-google-terms">
+                <input type="checkbox" />
+
+                <span>
+                    Eu aceito os
+                    <strong>termos de privacidade e política de uso</strong>
+                </span>
+            </label>
+
+            <p class="bipi-google-preview-notice">
+                Prévia visual. O cadastro via Google
+                ainda não está disponível.
+            </p>
+
+            <button type="button"
+                    class="bipi-google-next"
+                    disabled>
+                Próximo
+            </button>
+
+        </div>
+
+    </div>
+</div>

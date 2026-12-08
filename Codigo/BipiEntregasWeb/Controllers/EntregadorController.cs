@@ -1,4 +1,5 @@
-﻿using System;
+
+using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -17,23 +18,24 @@ namespace BipiEntregasWeb.Controllers
     {
         private readonly IPessoaService _pessoaService;
         private readonly IMapper _mapper;
-
         private readonly ISolicitacaoEntregaService _solicitacaoEntregaService;
 
-
-        public EntregadorController(IPessoaService pessoaService, IMapper mapper, ISolicitacaoEntregaService solicitacaoEntregaService)
+        public EntregadorController(
+            IPessoaService pessoaService,
+            IMapper mapper,
+            ISolicitacaoEntregaService solicitacaoEntregaService)
         {
             _pessoaService = pessoaService;
             _mapper = mapper;
             _solicitacaoEntregaService = solicitacaoEntregaService;
         }
 
-        // Compatibilidade: reconhece os cadastros antigos (Papel = E)
-        // e os perfis de entregador da nova tabela pessoaperfil.
+        // Compatibilidade com cadastros antigos e novos.
         private static bool PossuiPerfilEntregador(Pessoa pessoa)
         {
             return pessoa.Papel == "E" ||
-                   pessoa.PessoaPerfis.Any(perfil => perfil.Papel == "E");
+                   pessoa.PessoaPerfis.Any(
+                       perfil => perfil.Papel == "E");
         }
 
         // GET: Entregador/Index
@@ -43,7 +45,10 @@ namespace BipiEntregasWeb.Controllers
                 .Where(PossuiPerfilEntregador)
                 .ToList();
 
-            var models = _mapper.Map<List<EntregadorViewModel>>(entregadores);
+            var models =
+                _mapper.Map<List<EntregadorViewModel>>(
+                    entregadores);
+
             return View(models);
         }
 
@@ -51,10 +56,15 @@ namespace BipiEntregasWeb.Controllers
         public ActionResult Details(uint id)
         {
             var pessoa = _pessoaService.Get(id);
-            if (pessoa == null || !PossuiPerfilEntregador(pessoa))
-                return NotFound();
 
-            return View(_mapper.Map<EntregadorViewModel>(pessoa));
+            if (pessoa == null ||
+                !PossuiPerfilEntregador(pessoa))
+            {
+                return NotFound();
+            }
+
+            return View(
+                _mapper.Map<EntregadorViewModel>(pessoa));
         }
 
         [HttpGet]
@@ -131,20 +141,20 @@ namespace BipiEntregasWeb.Controllers
             }
         }
 
-        // O cadastro de entregador agora começa com dados pessoais e endereço
-        // no formulário compartilhado de solicitante.
         // GET: Entregador/Create
+        // Cadastro começa pelo formulário de solicitante.
         public ActionResult Create()
         {
-            return RedirectToAction("Create", "Solicitante");
+            return RedirectToAction(
+                "Create", "Solicitante");
         }
 
-        // Rota antiga mantida para compatibilidade de assinatura.
-        // Não cria mais Pessoa incompleta (sem CEP/endereço) nem CPF duplicado.
         // POST: Entregador/Create
+        // Mantido para compatibilidade.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public Task<ActionResult> Create(EntregadorViewModel entregadorViewModel)
+        public Task<ActionResult> Create(
+            EntregadorViewModel entregadorViewModel)
         {
             return Task.FromResult<ActionResult>(
                 RedirectToAction("Create", "Solicitante"));
@@ -154,18 +164,30 @@ namespace BipiEntregasWeb.Controllers
         [HttpGet]
         public IActionResult ConcluirCadastro()
         {
-            var idSessao = HttpContext.Session.GetString("CadastroEntregadorPessoaId");
-            if (!uint.TryParse(idSessao, out uint idPessoa))
-                return RedirectToAction("Create", "Solicitante");
+            var idSessao = HttpContext.Session.GetString(
+                "CadastroEntregadorPessoaId");
 
-            var pessoa = _pessoaService.Get(idPessoa);
-            if (pessoa == null || pessoa.Papel != "S" || pessoa.Status != "A")
+            if (!uint.TryParse(idSessao, out uint idPessoa))
             {
-                HttpContext.Session.Remove("CadastroEntregadorPessoaId");
-                return RedirectToAction("Create", "Solicitante");
+                return RedirectToAction(
+                    "Create", "Solicitante");
             }
 
-            return View(new DocumentacaoEntregadorViewModel());
+            var pessoa = _pessoaService.Get(idPessoa);
+
+            if (pessoa == null ||
+                pessoa.Papel != "S" ||
+                pessoa.Status != "A")
+            {
+                HttpContext.Session.Remove(
+                    "CadastroEntregadorPessoaId");
+
+                return RedirectToAction(
+                    "Create", "Solicitante");
+            }
+
+            return View(
+                new DocumentacaoEntregadorViewModel());
         }
 
         // POST: Entregador/ConcluirCadastro
@@ -174,45 +196,60 @@ namespace BipiEntregasWeb.Controllers
         public async Task<IActionResult> ConcluirCadastro(
             DocumentacaoEntregadorViewModel model)
         {
-            var idSessao = HttpContext.Session.GetString("CadastroEntregadorPessoaId");
+            var idSessao = HttpContext.Session.GetString(
+                "CadastroEntregadorPessoaId");
+
             if (!uint.TryParse(idSessao, out uint idPessoa))
-                return RedirectToAction("Create", "Solicitante");
+            {
+                return RedirectToAction(
+                    "Create", "Solicitante");
+            }
 
             const long tamanhoMaximo = 5 * 1024 * 1024;
+
             var arquivo = model.DocumentoVeiculo;
 
             if (arquivo == null || arquivo.Length == 0)
             {
                 ModelState.AddModelError(
-                    nameof(model.DocumentoVeiculo), "Envie o documento do veículo.");
+                    nameof(model.DocumentoVeiculo),
+                    "Envie o documento do veículo.");
             }
             else
             {
                 if (arquivo.Length > tamanhoMaximo)
                 {
                     ModelState.AddModelError(
-                        nameof(model.DocumentoVeiculo), "O documento deve ter no máximo 5 MB.");
+                        nameof(model.DocumentoVeiculo),
+                        "O documento deve ter no máximo 5 MB.");
                 }
 
-                var extensao = Path.GetExtension(arquivo.FileName).ToLowerInvariant();
-                if (extensao != ".pdf" && extensao != ".jpg" &&
-                    extensao != ".jpeg" && extensao != ".png")
+                var extensao = Path.GetExtension(
+                    arquivo.FileName).ToLowerInvariant();
+
+                if (extensao != ".pdf" &&
+                    extensao != ".jpg" &&
+                    extensao != ".jpeg" &&
+                    extensao != ".png")
                 {
                     ModelState.AddModelError(
-                        nameof(model.DocumentoVeiculo), "Envie PDF, JPG ou PNG.");
+                        nameof(model.DocumentoVeiculo),
+                        "Envie PDF, JPG ou PNG.");
                 }
             }
 
             if (!ModelState.IsValid)
+            {
                 return View(model);
+            }
 
             try
             {
                 await using var memoria = new MemoryStream();
+
                 await arquivo!.CopyToAsync(memoria);
 
-                // A pessoa já existe: somente os dados do entregador
-                // e seu perfil pendente são adicionados pelo Service.
+                // Adiciona o perfil de entregador à pessoa.
                 _pessoaService.SolicitarPerfilEntregador(
                     idPessoa,
                     model.Cnh,
@@ -220,25 +257,32 @@ namespace BipiEntregasWeb.Controllers
                     model.Placa,
                     memoria.ToArray());
 
-                HttpContext.Session.Remove("CadastroEntregadorPessoaId");
-                return RedirectToAction(nameof(CadastroConcluido));
+                HttpContext.Session.Remove(
+                    "CadastroEntregadorPessoaId");
+
+                return RedirectToAction(
+                    nameof(CadastroConcluido));
             }
             catch (ArgumentException ex)
             {
-                ModelState.AddModelError(string.Empty, ex.Message);
+                ModelState.AddModelError(
+                    string.Empty, ex.Message);
             }
             catch (InvalidOperationException ex)
             {
-                ModelState.AddModelError(string.Empty, ex.Message);
+                ModelState.AddModelError(
+                    string.Empty, ex.Message);
             }
             catch (KeyNotFoundException ex)
             {
-                ModelState.AddModelError(string.Empty, ex.Message);
+                ModelState.AddModelError(
+                    string.Empty, ex.Message);
             }
             catch (DbUpdateException)
             {
                 ModelState.AddModelError(
-                    string.Empty, "Não foi possível salvar o perfil de entregador.");
+                    string.Empty,
+                    "Não foi possível salvar o perfil de entregador.");
             }
 
             return View(model);
@@ -251,69 +295,111 @@ namespace BipiEntregasWeb.Controllers
             return View();
         }
 
+        // GET: Entregador/ContaBancaria
+        // Apenas pré-visualização da interface.
+        // Não realiza gravação de dados bancários.
+        [HttpGet]
+        public IActionResult ContaBancaria()
+        {
+            return View();
+        }
+
         // GET: Entregador/Edit/5
         public ActionResult Edit(uint id)
         {
             var pessoa = _pessoaService.Get(id);
-            if (pessoa == null || !PossuiPerfilEntregador(pessoa))
-                return NotFound();
 
-            return View(_mapper.Map<EntregadorViewModel>(pessoa));
+            if (pessoa == null ||
+                !PossuiPerfilEntregador(pessoa))
+            {
+                return NotFound();
+            }
+
+            return View(
+                _mapper.Map<EntregadorViewModel>(pessoa));
         }
 
         // POST: Entregador/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<ActionResult> Edit(uint id, EntregadorViewModel entregadorViewModel)
+        public async Task<ActionResult> Edit(
+            uint id,
+            EntregadorViewModel entregadorViewModel)
         {
             if (id != entregadorViewModel.Id)
+            {
                 return BadRequest();
+            }
 
-            ModelState.Remove(nameof(EntregadorViewModel.Status));
-            // A substituição do documento é opcional durante a edição.
-            ModelState.Remove(nameof(EntregadorViewModel.DocumentoVeiculo));
+            ModelState.Remove(
+                nameof(EntregadorViewModel.Status));
+
+            // Documento é opcional na edição.
+            ModelState.Remove(
+                nameof(EntregadorViewModel.DocumentoVeiculo));
 
             if (!ModelState.IsValid)
+            {
                 return View(entregadorViewModel);
+            }
 
             var pessoa = _pessoaService.Get(id);
-            if (pessoa == null || !PossuiPerfilEntregador(pessoa))
+
+            if (pessoa == null ||
+                !PossuiPerfilEntregador(pessoa))
+            {
                 return NotFound();
+            }
 
             pessoa.Nome = entregadorViewModel.Nome;
             pessoa.Cpf = entregadorViewModel.Cpf;
             pessoa.Email = entregadorViewModel.Email;
             pessoa.Telefone = entregadorViewModel.Telefone;
-            pessoa.DataNascimento = entregadorViewModel.DataNascimento;
+
+            pessoa.DataNascimento =
+                entregadorViewModel.DataNascimento;
+
             pessoa.Cnh = entregadorViewModel.Cnh;
             pessoa.Veiculo = entregadorViewModel.Veiculo;
             pessoa.Placa = entregadorViewModel.Placa;
 
             var arquivo = entregadorViewModel.DocumentoVeiculo;
+
             if (arquivo != null && arquivo.Length > 0)
             {
                 if (arquivo.Length > 5 * 1024 * 1024)
                 {
-                    ModelState.AddModelError(nameof(entregadorViewModel.DocumentoVeiculo),
+                    ModelState.AddModelError(
+                        nameof(entregadorViewModel.DocumentoVeiculo),
                         "O documento deve ter no máximo 5 MB.");
+
                     return View(entregadorViewModel);
                 }
 
-                var extensao = Path.GetExtension(arquivo.FileName).ToLowerInvariant();
-                if (extensao != ".pdf" && extensao != ".jpg" &&
-                    extensao != ".jpeg" && extensao != ".png")
+                var extensao = Path.GetExtension(
+                    arquivo.FileName).ToLowerInvariant();
+
+                if (extensao != ".pdf" &&
+                    extensao != ".jpg" &&
+                    extensao != ".jpeg" &&
+                    extensao != ".png")
                 {
-                    ModelState.AddModelError(nameof(entregadorViewModel.DocumentoVeiculo),
+                    ModelState.AddModelError(
+                        nameof(entregadorViewModel.DocumentoVeiculo),
                         "Envie PDF, JPG ou PNG.");
+
                     return View(entregadorViewModel);
                 }
 
                 await using var memoria = new MemoryStream();
+
                 await arquivo.CopyToAsync(memoria);
+
                 pessoa.DocumentoVeiculo = memoria.ToArray();
             }
 
             _pessoaService.Edit(pessoa);
+
             return RedirectToAction(nameof(Index));
         }
 
@@ -321,28 +407,42 @@ namespace BipiEntregasWeb.Controllers
         public ActionResult Delete(uint id)
         {
             var pessoa = _pessoaService.Get(id);
-            if (pessoa == null || !PossuiPerfilEntregador(pessoa))
-                return NotFound();
 
-            return View(_mapper.Map<EntregadorViewModel>(pessoa));
+            if (pessoa == null ||
+                !PossuiPerfilEntregador(pessoa))
+            {
+                return NotFound();
+            }
+
+            return View(
+                _mapper.Map<EntregadorViewModel>(pessoa));
         }
 
         // POST: Entregador/Delete/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Delete(uint id, IFormCollection collection)
+        public ActionResult Delete(
+            uint id,
+            IFormCollection collection)
         {
             var pessoa = _pessoaService.Get(id);
-            if (pessoa == null || !PossuiPerfilEntregador(pessoa))
-                return NotFound();
 
-            // A operação legada Delete(id) desativa a Pessoa inteira.
-            // Por segurança, não a usamos para pessoas com perfil S + E.
-            // A desativação isolada de E será implementada no Service.
+            if (pessoa == null ||
+                !PossuiPerfilEntregador(pessoa))
+            {
+                return NotFound();
+            }
+
+            // Evita desativar a pessoa inteira
+            // quando possui os perfis S + E.
             if (pessoa.Papel == "S")
-                return Conflict("A desativação isolada do perfil de entregador ainda precisa ser implementada.");
+            {
+                return Conflict(
+                    "A desativação isolada do perfil de entregador ainda precisa ser implementada.");
+            }
 
             _pessoaService.Delete(id);
+
             return RedirectToAction(nameof(Index));
         }
     }
