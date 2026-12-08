@@ -425,224 +425,20 @@ public class EntregadorControllerTests
 
 
     [TestMethod]
-    public void Create_QuandoRequisicaoGet_DeveRetornarViewComModeloInicial()
+    public void Create_RedirecionaParaCadastroUnico()
     {
-        // Act
-        var resultado = controller.Create();
-
-        // Assert
-        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
-
-        var entregador = Assert.IsInstanceOfType<EntregadorViewModel>(
-            viewResult.ViewData.Model);
-
-        Assert.AreEqual(0u, entregador.Id);
-        Assert.IsTrue(string.IsNullOrEmpty(entregador.Nome));
-        Assert.IsTrue(string.IsNullOrEmpty(entregador.Cpf));
-        Assert.IsTrue(string.IsNullOrEmpty(entregador.Email));
-        Assert.IsTrue(string.IsNullOrEmpty(entregador.Veiculo));
-        Assert.IsNull(entregador.DocumentoVeiculo);
-    }
-
-  
-
-    [TestMethod]
-    public async Task Create_QuandoModeloValido_DeveCriarEntregadorERedirecionarParaIndex()
-    {
-        // Arrange
-        var modelo = CriarModeloDeNovoEntregador();
-        ValidarModelo(modelo);
-
-        Pessoa? entregadorCriado = null;
-
-        pessoaServiceMock
-            .Setup(service => service.Create(It.IsAny<Pessoa>()))
-            .Callback<Pessoa>(entregador =>
-                entregadorCriado = entregador)
-            .Returns(10u);
-
-        // Act
-        var resultado = await controller.Create(modelo);
-
-        // Assert
-        VerificarRedirecionamentoParaIndex(resultado);
-
-        Assert.IsNotNull(entregadorCriado);
-
-        Assert.AreEqual(modelo.Nome, entregadorCriado.Nome);
-        Assert.AreEqual(modelo.Cpf, entregadorCriado.Cpf);
-        Assert.AreEqual(modelo.Email, entregadorCriado.Email);
-        Assert.AreEqual(modelo.Telefone, entregadorCriado.Telefone);
-        Assert.AreEqual(
-            modelo.DataNascimento,
-            entregadorCriado.DataNascimento);
-
-        Assert.AreEqual(modelo.Veiculo, entregadorCriado.Veiculo);
-        Assert.AreEqual(modelo.Placa, entregadorCriado.Placa);
-        Assert.AreEqual(modelo.Cnh, entregadorCriado.Cnh);
-
-        Assert.AreEqual("E", entregadorCriado.Papel);
-        Assert.AreEqual("P", entregadorCriado.Status);
-
-        CollectionAssert.AreEqual(
-            ObterConteudoDocumento(),
-            entregadorCriado.DocumentoVeiculo);
-
-        pessoaServiceMock.Verify(
-            service => service.Create(It.IsAny<Pessoa>()),
-            Times.Once);
+        var resultado = Assert.IsInstanceOfType<RedirectToActionResult>(controller.Create());
+        Assert.AreEqual("Pessoa", resultado.ControllerName);
+        Assert.AreEqual("Create", resultado.ActionName);
     }
 
     [TestMethod]
-    public async Task Create_QuandoModeloInvalido_NaoDeveCriarEntregador()
+    public async Task ConcluirCadastro_SemIdentidade_RecusaEnvio()
     {
-        // Arrange
-        var modelo = CriarModeloDeNovoEntregador();
-
-        controller.ModelState.AddModelError(
-            nameof(EntregadorViewModel.Nome),
-            "O nome é obrigatório.");
-
-        // Act
-        var resultado = await controller.Create(modelo);
-
-        // Assert
-        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
-
-        Assert.AreSame(modelo, viewResult.ViewData.Model);
-
-        pessoaServiceMock.Verify(
-            service => service.Create(It.IsAny<Pessoa>()),
-            Times.Never);
+        var resultado = await controller.ConcluirCadastro(new DocumentacaoEntregadorViewModel());
+        Assert.IsInstanceOfType<ForbidResult>(resultado);
     }
 
-    [TestMethod]
-    public async Task Create_QuandoDataNascimentoForInvalida_NaoDeveCriarEntregador()
-    {
-        // Arrange
-        var modelo = CriarModeloDeNovoEntregador();
-        modelo.DataNascimento = default;
-
-        ValidarModelo(modelo);
-
-        // Act
-        var resultado = await controller.Create(modelo);
-
-        // Assert
-        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
-
-        Assert.AreSame(modelo, viewResult.ViewData.Model);
-
-        Assert.IsTrue(controller.ModelState.ContainsKey(
-            nameof(EntregadorViewModel.DataNascimento)));
-
-        pessoaServiceMock.Verify(
-            service => service.Create(It.IsAny<Pessoa>()),
-            Times.Never);
-    }
-
-    [TestMethod]
-    public async Task Create_QuandoDataNascimentoForFutura_NaoDeveCriarEntregador()
-    {
-        // Arrange
-        var modelo = CriarModeloDeNovoEntregador();
-        modelo.DataNascimento = DateTime.Today.AddDays(1);
-
-        ValidarModelo(modelo);
-
-        // Act
-        var resultado = await controller.Create(modelo);
-
-        // Assert
-        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
-
-        Assert.AreSame(modelo, viewResult.ViewData.Model);
-
-        Assert.IsTrue(controller.ModelState.ContainsKey(
-            nameof(EntregadorViewModel.DataNascimento)));
-
-        pessoaServiceMock.Verify(
-            service => service.Create(It.IsAny<Pessoa>()),
-            Times.Never);
-    }
-
-    [TestMethod]
-    public async Task Create_QuandoDocumentoVeiculoNaoForEnviado_NaoDeveCriarEntregador()
-    {
-        // Arrange
-        var modelo = CriarModeloDeNovoEntregador();
-        modelo.DocumentoVeiculo = null;
-
-        ValidarModelo(modelo);
-
-        // Act
-        var resultado = await controller.Create(modelo);
-
-        // Assert
-        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
-
-        Assert.AreSame(modelo, viewResult.ViewData.Model);
-
-        Assert.IsTrue(controller.ModelState.ContainsKey(
-            nameof(EntregadorViewModel.DocumentoVeiculo)));
-
-        pessoaServiceMock.Verify(
-            service => service.Create(It.IsAny<Pessoa>()),
-            Times.Never);
-    }
-
-    [TestMethod]
-    public async Task Create_QuandoDocumentoVeiculoEstiverVazio_NaoDeveCriarEntregador()
-    {
-        // Arrange
-        var modelo = CriarModeloDeNovoEntregador();
-        modelo.DocumentoVeiculo = CriarArquivoVazio();
-
-        ValidarModelo(modelo);
-
-        // Act
-        var resultado = await controller.Create(modelo);
-
-        // Assert
-        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
-
-        Assert.AreSame(modelo, viewResult.ViewData.Model);
-
-        Assert.IsTrue(controller.ModelState.ContainsKey(
-            nameof(EntregadorViewModel.DocumentoVeiculo)));
-
-        pessoaServiceMock.Verify(
-            service => service.Create(It.IsAny<Pessoa>()),
-            Times.Never);
-    }
-
-    [TestMethod]
-    public async Task Create_QuandoOcorrerErroNoBanco_DeveRetornarViewComMensagemDeErro()
-    {
-        // Arrange
-        var modelo = CriarModeloDeNovoEntregador();
-        ValidarModelo(modelo);
-
-        pessoaServiceMock
-            .Setup(service => service.Create(It.IsAny<Pessoa>()))
-            .Throws(new DbUpdateException("Erro ao salvar"));
-
-        // Act
-        var resultado = await controller.Create(modelo);
-
-        // Assert
-        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
-
-        Assert.AreSame(modelo, viewResult.ViewData.Model);
-
-        Assert.IsTrue(controller.ModelState.ContainsKey(string.Empty));
-
-        pessoaServiceMock.Verify(
-            service => service.Create(It.IsAny<Pessoa>()),
-            Times.Once);
-    }
-
-  
     [TestMethod]
     public void Edit_QuandoEntregadorExiste_DeveRetornarViewComEntregador()
     {
@@ -1183,6 +979,7 @@ public class EntregadorControllerTests
     {
         var arquivoMock = new Mock<IFormFile>();
 
+        arquivoMock.SetupGet(arquivo => arquivo.FileName).Returns("documento.pdf");
         var conteudo = ObterConteudoDocumento();
 
         arquivoMock

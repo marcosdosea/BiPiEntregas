@@ -1,0 +1,91 @@
+﻿@model BipiEntregasWeb.Models.AdministradorDashboardViewModel
+
+@{
+    ViewData["Title"] = "Painel Administrativo";
+    ViewData["AuthPage"] = true;
+}
+
+<div class="bipi-admin-page">
+    <div class="bipi-admin-app">
+
+        <header class="bipi-admin-header">
+            <span class="bipi-admin-menu" aria-hidden="true">
+                ☰
+            </span>
+
+            <div class="bipi-admin-logo">
+                BiPi<span>●</span>
+            </div>
+
+            <div class="bipi-admin-avatar"
+                 aria-label="Administrador">
+                AD
+            </div>
+        </header>
+
+        <main class="bipi-admin-content">
+
+            <section class="bipi-admin-welcome">
+                <h1>Olá, Administrador!</h1>
+                <p>Bem-vindo ao painel de administração.</p>
+                <p>Aqui você pode validar os cadastros pendentes.</p>
+            </section>
+
+            <section class="bipi-admin-stats"
+                     aria-label="Resumo de cadastros">
+
+                <div class="bipi-admin-stat-card">
+                    <span class="bipi-admin-stat-icon"
+                          aria-hidden="true">♙</span>
+
+                    <strong>@Model.CadastrosPendentes</strong>
+
+                    <span>Cadastros Pendentes</span>
+                    <small>Aguardando validação</small>
+                </div>
+
+            </section>
+
+            <section class="bipi-admin-actions">
+                <h2>AÇÕES RÁPIDAS</h2>
+                <a asp-action="Pessoas" class="bipi-admin-action-link">
+                    <span class="bipi-admin-action-text"><strong>Gerenciar pessoas</strong></span>
+                    <span aria-hidden="true">›</span>
+                </a>
+
+                <a asp-controller="Administrador"
+                   asp-action="CadastrosPendentes"
+                   class="bipi-admin-action-link">
+
+                    <span class="bipi-admin-action-icon"
+                          aria-hidden="true">✓</span>
+
+                    <span class="bipi-admin-action-text">
+                        <strong>Ver Cadastros Pendentes</strong>
+                        <small>
+                            @Model.CadastrosPendentes aguardando validação
+                        </small>
+                    </span>
+
+                    <span aria-hidden="true">›</span>
+                </a>
+            </section>
+
+        </main>
+
+        <nav class="bipi-admin-bottom-nav"
+             aria-label="Navegação administrativa">
+
+            <span class="bipi-admin-nav-active">
+                Início
+            </span>
+
+            <a asp-controller="Administrador"
+               asp-action="CadastrosPendentes">
+                Pendentes
+            </a>
+
+        </nav>
+
+    </div>
+</div>

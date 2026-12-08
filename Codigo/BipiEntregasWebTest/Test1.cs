@@ -136,52 +136,20 @@ namespace BipiEntregasWebTest
             Assert.IsInstanceOfType<NotFoundResult>(resultado);
         }
 
-        // CREATE — 3 TESTES
         [TestMethod]
-        public void Create_Get_DeveRetornarFormularioVazio()
+        public void Create_Get_EncaminhaParaEtapaDeEndereco()
         {
-            // Act
-            var resultado = controller.Create() as ViewResult;
-
-            // Assert
-            Assert.IsNotNull(resultado);
-            Assert.IsInstanceOfType<SolicitanteViewModel>(resultado.Model);
+            var resultado = Assert.IsInstanceOfType<RedirectToActionResult>(controller.Create());
+            Assert.AreEqual("Pessoa", resultado.ControllerName);
+            Assert.AreEqual("Endereco", resultado.ActionName);
         }
 
         [TestMethod]
-        public void Create_Post_QuandoDadosValidos_DeveCadastrarSolicitanteAtivo()
+        public void Create_PostLegado_NaoCriaPessoaSemSenha()
         {
-            // Arrange
-            var viewModel = NovoViewModel();
-            serviceMock.Setup(s => s.Create(It.IsAny<Pessoa>())).Returns(20u);
-
-            // Act
-            var resultado = controller.Create(viewModel);
-
-            // Assert
-            var redirecionamento = resultado as RedirectToActionResult;
-            Assert.IsNotNull(redirecionamento);
-            Assert.AreEqual("Index", redirecionamento.ActionName);
-            serviceMock.Verify(s => s.Create(It.Is<Pessoa>(p =>
-                p.Papel == "S" && p.Status == "A" &&
-                p.Nome == viewModel.Nome && p.Cpf == viewModel.Cpf &&
-                p.Email == viewModel.Email)), Times.Once);
-        }
-
-        [TestMethod]
-        public void Create_Post_QuandoModelStateInvalido_NaoDeveCadastrar()
-        {
-            // Arrange
-            var viewModel = NovoViewModel();
-            controller.ModelState.AddModelError("Nome", "Nome obrigatório");
-
-            // Act
-            var resultado = controller.Create(viewModel);
-
-            // Assert
-            var view = resultado as ViewResult;
-            Assert.IsNotNull(view);
-            Assert.AreSame(viewModel, view.Model);
+            var resultado = Assert.IsInstanceOfType<RedirectToActionResult>(controller.Create(NovoViewModel()));
+            Assert.AreEqual("Pessoa", resultado.ControllerName);
+            Assert.AreEqual("Endereco", resultado.ActionName);
             serviceMock.Verify(s => s.Create(It.IsAny<Pessoa>()), Times.Never);
         }
 

@@ -17,6 +17,18 @@ namespace Service
             _context = context;
         }
 
+        public string GerarHashSenha(Pessoa pessoa, string senha)
+        {
+            return new PasswordHasher<Pessoa>().HashPassword(pessoa, senha);
+        }
+
+        public bool ExisteCadastro(string cpf, string email)
+        {
+            var emailNormalizado = email.Trim().ToLowerInvariant();
+            return _context.Pessoas.Any(pessoa =>
+                pessoa.Cpf == cpf || pessoa.Email.ToLower() == emailNormalizado);
+        }
+
         // Criar uma nova pessoa e registrar seus perfis.
         public uint Create(Pessoa pessoa)
         {
@@ -67,7 +79,7 @@ namespace Service
             }
 
             // Somente solicitantes ativos podem solicitar o perfil.
-            if (!pessoa.PessoaPerfis.Any(p =>
+            if (pessoa.Status != "A" || !pessoa.PessoaPerfis.Any(p =>
                 p.Papel == "S" && p.Status == "A"))
             {
                 throw new InvalidOperationException(
@@ -108,35 +120,107 @@ namespace Service
             _context.SaveChanges();
         }
 
-        // Desativar uma pessoa existente.
         public void Delete(uint id)
         {
-            var pessoa = _context.Pessoas.Find(id);
-
-            if (pessoa != null)
-            {
-                pessoa.Status = "I";
-                _context.SaveChanges();
-            }
+            if (AlterarStatus(id, false) == AlteracaoStatusPessoa.UltimoAdministrador)
+                throw new InvalidOperationException("O último administrador ativo não pode ser desativado.");
         }
 
-        // Editar uma pessoa existente.
         public void Edit(Pessoa pessoa)
         {
-            _context.Pessoas.Update(pessoa);
+            if (_context.Entry(pessoa).State == EntityState.Detached)
+                _context.Pessoas.Update(pessoa);
+
             _context.SaveChanges();
         }
 
-        // Ativar uma pessoa existente.
         public void Activate(uint id)
         {
-            var pessoa = _context.Pessoas.Find(id);
+            AlterarStatus(id, true);
+        }
 
-            if (pessoa != null)
+        public AlteracaoStatusPessoa AlterarStatus(uint id, bool ativo)
+        {
+            // As leituras e a alteração ocorrem na mesma transação para proteger
+            // o último administrador inclusive em requisições concorrentes.
+            using var transacao = _context.Database.IsRelational()
+                ? _context.Database.BeginTransaction(System.Data.IsolationLevel.Serializable)
+                : null;
+            var pessoa = _context.Pessoas.SingleOrDefault(p => p.Id == id);
+            if (pessoa is null)
+                return AlteracaoStatusPessoa.PessoaNaoEncontrada;
+
+            if (!ativo && pessoa.Status == "A" &&
+                _context.Pessoas.Any(p => p.Id == id && p.PessoaPerfis.Any(perfil =>
+                    perfil.Papel == "A" && perfil.Status == "A")) &&
+                !_context.Pessoas.Any(p => p.Id != id && p.Status == "A" &&
+                    p.PessoaPerfis.Any(perfil => perfil.Papel == "A" && perfil.Status == "A")))
             {
-                pessoa.Status = "A";
-                _context.SaveChanges();
+                return AlteracaoStatusPessoa.UltimoAdministrador;
             }
+
+            pessoa.Status = ativo ? "A" : "I";
+            _context.SaveChanges();
+            transacao?.Commit();
+            return AlteracaoStatusPessoa.Concluida;
+        }
+
+        public IReadOnlyList<PessoaAdministrativa> ListarAdministrativo(
+            string? busca, string? papel, string? status)
+        {
+            var consulta = _context.Pessoas.AsNoTracking();
+            if (!string.IsNullOrWhiteSpace(busca))
+            {
+                var termo = busca.Trim();
+                consulta = consulta.Where(p => p.Nome.Contains(termo) ||
+                    p.Cpf.Contains(termo) || p.Email.Contains(termo));
+            }
+
+            if (papel is "A" or "E" or "S")
+                consulta = consulta.Where(p => p.PessoaPerfis.Any(perfil => perfil.Papel == papel));
+
+            if (status is "A" or "I" or "P")
+                consulta = consulta.Where(p => p.Status == status);
+
+            return consulta.OrderBy(p => p.Nome).ThenBy(p => p.Id)
+                .Select(p => new PessoaAdministrativa(p.Id, p.Nome, p.Cpf, p.Email, p.Status,
+                    p.PessoaPerfis.OrderBy(perfil => perfil.Papel)
+                        .Select(perfil => new PerfilAdministrativo(perfil.Papel, perfil.Status)).ToList()))
+                .ToList();
+        }
+
+        public DocumentosPessoa? ConsultarDocumentos(uint id)
+        {
+            return _context.Pessoas.Where(p => p.Id == id)
+                .Select(p => new DocumentosPessoa(p.Nome, p.Cnh, p.Veiculo, p.Placa,
+                    p.DocumentoVeiculo != null && p.DocumentoVeiculo.Length > 0,
+                    p.FotoResidencia != null && p.FotoResidencia.Length > 0))
+                .SingleOrDefault();
+        }
+
+        public byte[]? ObterArquivo(uint id, string tipo)
+        {
+            var pessoa = _context.Pessoas.Where(p => p.Id == id);
+            return tipo switch
+            {
+                "veiculo" => pessoa.Select(p => p.DocumentoVeiculo).SingleOrDefault(),
+                "residencia" => pessoa.Select(p => p.FotoResidencia).SingleOrDefault(),
+                _ => null
+            };
+        }
+
+        public bool SessaoValida(uint id, IReadOnlyCollection<string> papeis)
+        {
+            var perfis = _context.Pessoas.Where(p => p.Id == id && p.Status == "A")
+                .SelectMany(p => p.PessoaPerfis)
+                .Where(perfil => perfil.Status == "A")
+                .Select(perfil => perfil.Papel)
+                .ToList();
+
+            if (perfis.Contains("A"))
+                return papeis.Count == 1 && papeis.Contains("A");
+
+            return papeis.Count > 0 && papeis.All(perfis.Contains);
         }
 
         // Buscar uma pessoa pelo ID.
@@ -259,9 +343,11 @@ namespace Service
 
             var pessoa = _context.Pessoas
                 .AsNoTracking()
+                .Include(p => p.PessoaPerfis)
                 .FirstOrDefault(p =>
                     p.Email == email.Trim() &&
                     p.Status == "A");
+
 
             if (pessoa == null ||
                 string.IsNullOrWhiteSpace(pessoa.SenhaHash))

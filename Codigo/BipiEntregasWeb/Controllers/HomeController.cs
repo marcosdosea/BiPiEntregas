@@ -21,6 +21,12 @@ namespace BipiEntregasWeb.Controllers
             return View();
         }
 
+        [HttpGet]
+        public IActionResult AcessoNegado()
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, "Acesso negado.");
+        }
+
         // Página de privacidade
         public IActionResult Privacy()
         {

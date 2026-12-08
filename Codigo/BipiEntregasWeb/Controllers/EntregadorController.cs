@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 
 using System;
 using System.IO;
@@ -39,6 +41,7 @@ namespace BipiEntregasWeb.Controllers
         }
 
         // GET: Entregador/Index
+        [Authorize(Roles = "Administrador")]
         public ActionResult Index()
         {
             var entregadores = _pessoaService.GetAll()
@@ -53,6 +56,7 @@ namespace BipiEntregasWeb.Controllers
         }
 
         // GET: Entregador/Details/5
+        [Authorize(Roles = "Administrador")]
         public ActionResult Details(uint id)
         {
             var pessoa = _pessoaService.Get(id);
@@ -68,6 +72,7 @@ namespace BipiEntregasWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Entregador")]
         public ActionResult SolicitacoesDisponiveis()
         {
             var idPessoa = HttpContext.Session.GetInt32("IdPessoa");
@@ -76,11 +81,8 @@ namespace BipiEntregasWeb.Controllers
             {
                 return RedirectToAction("Login", "Pessoa");
             }
-
-            if (HttpContext.Session.GetString("PerfilAtivo") != "E")
-            {
+            if (!User.IsInRole("Entregador") && HttpContext.Session.GetString("PerfilAtivo") != "E")
                 return StatusCode(403);
-            }
 
             try
             {
@@ -100,6 +102,7 @@ namespace BipiEntregasWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Entregador")]
         public ActionResult AceitarSolicitacao(uint id)
         {
             var idPessoa = HttpContext.Session.GetInt32("IdPessoa");
@@ -108,11 +111,8 @@ namespace BipiEntregasWeb.Controllers
             {
                 return RedirectToAction("Login", "Pessoa");
             }
-
-            if (HttpContext.Session.GetString("PerfilAtivo") != "E")
-            {
+            if (!User.IsInRole("Entregador") && HttpContext.Session.GetString("PerfilAtivo") != "E")
                 return StatusCode(403);
-            }
 
             if (id == 0)
             {
@@ -147,6 +147,7 @@ namespace BipiEntregasWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Entregador")]
         public ActionResult RecusarSolicitacao(uint id)
         {
             var idPessoa = HttpContext.Session.GetInt32("IdPessoa");
@@ -155,11 +156,8 @@ namespace BipiEntregasWeb.Controllers
             {
                 return RedirectToAction("Login", "Pessoa");
             }
-
-            if (HttpContext.Session.GetString("PerfilAtivo") != "E")
-            {
+            if (!User.IsInRole("Entregador") && HttpContext.Session.GetString("PerfilAtivo") != "E")
                 return StatusCode(403);
-            }
 
             if (id == 0)
             {
@@ -177,7 +175,7 @@ namespace BipiEntregasWeb.Controllers
         public ActionResult Create()
         {
             return RedirectToAction(
-                "Create", "Solicitante");
+                "Create", "Pessoa");
         }
 
         // POST: Entregador/Create
@@ -188,53 +186,26 @@ namespace BipiEntregasWeb.Controllers
             EntregadorViewModel entregadorViewModel)
         {
             return Task.FromResult<ActionResult>(
-                RedirectToAction("Create", "Solicitante"));
+                RedirectToAction("Create", "Pessoa"));
         }
 
         // GET: Entregador/ConcluirCadastro
         [HttpGet]
+        [Authorize(Roles = "Solicitante")]
         public IActionResult ConcluirCadastro()
         {
-            var idSessao = HttpContext.Session.GetString(
-                "CadastroEntregadorPessoaId");
-
-            if (!uint.TryParse(idSessao, out uint idPessoa))
-            {
-                return RedirectToAction(
-                    "Create", "Solicitante");
-            }
-
-            var pessoa = _pessoaService.Get(idPessoa);
-
-            if (pessoa == null ||
-                pessoa.Papel != "S" ||
-                pessoa.Status != "A")
-            {
-                HttpContext.Session.Remove(
-                    "CadastroEntregadorPessoaId");
-
-                return RedirectToAction(
-                    "Create", "Solicitante");
-            }
-
-            return View(
-                new DocumentacaoEntregadorViewModel());
+            return View(new DocumentacaoEntregadorViewModel());
         }
 
         // POST: Entregador/ConcluirCadastro
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Solicitante")]
         public async Task<IActionResult> ConcluirCadastro(
             DocumentacaoEntregadorViewModel model)
         {
-            var idSessao = HttpContext.Session.GetString(
-                "CadastroEntregadorPessoaId");
-
-            if (!uint.TryParse(idSessao, out uint idPessoa))
-            {
-                return RedirectToAction(
-                    "Create", "Solicitante");
-            }
+            if (!uint.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out uint idPessoa))
+                return Forbid();
 
             const long tamanhoMaximo = 5 * 1024 * 1024;
 
@@ -288,9 +259,6 @@ namespace BipiEntregasWeb.Controllers
                     model.Placa,
                     memoria.ToArray());
 
-                HttpContext.Session.Remove(
-                    "CadastroEntregadorPessoaId");
-
                 return RedirectToAction(
                     nameof(CadastroConcluido));
             }
@@ -321,6 +289,7 @@ namespace BipiEntregasWeb.Controllers
 
         // GET: Entregador/CadastroConcluido
         [HttpGet]
+        [Authorize(Roles = "Solicitante")]
         public IActionResult CadastroConcluido()
         {
             return View();
@@ -330,12 +299,14 @@ namespace BipiEntregasWeb.Controllers
         // Apenas pré-visualização da interface.
         // Não realiza gravação de dados bancários.
         [HttpGet]
+        [Authorize(Roles = "Solicitante")]
         public IActionResult ContaBancaria()
         {
             return View();
         }
 
         // GET: Entregador/Edit/5
+        [Authorize(Roles = "Administrador")]
         public ActionResult Edit(uint id)
         {
             var pessoa = _pessoaService.Get(id);
@@ -353,6 +324,7 @@ namespace BipiEntregasWeb.Controllers
         // POST: Entregador/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador")]
         public async Task<ActionResult> Edit(
             uint id,
             EntregadorViewModel entregadorViewModel)
@@ -435,6 +407,7 @@ namespace BipiEntregasWeb.Controllers
         }
 
         // GET: Entregador/Delete/5
+        [Authorize(Roles = "Administrador")]
         public ActionResult Delete(uint id)
         {
             var pessoa = _pessoaService.Get(id);
@@ -452,6 +425,7 @@ namespace BipiEntregasWeb.Controllers
         // POST: Entregador/Delete/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador")]
         public ActionResult Delete(
             uint id,
             IFormCollection collection)
@@ -472,7 +446,14 @@ namespace BipiEntregasWeb.Controllers
                     "A desativação isolada do perfil de entregador ainda precisa ser implementada.");
             }
 
-            _pessoaService.Delete(id);
+            try
+            {
+                _pessoaService.Delete(id);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ex.Message);
+            }
 
             return RedirectToAction(nameof(Index));
         }

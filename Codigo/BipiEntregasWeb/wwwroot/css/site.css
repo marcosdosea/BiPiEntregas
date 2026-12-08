@@ -1,64 +1,194 @@
-
-/* ==========================================
-                BIPI ENTREGAS
-   ========================================== */
+/* ==========================================================
+   BIPI ENTREGAS — CSS CONSOLIDADO
+   Mantém os seletores do CSS original e elimina duplicações.
+   ========================================================== */
 
 :root {
-    --bipi-orange: #ff6b00;
-    --bipi-orange-hover: #e85f00;
+    --bipi-orange: #e85f00;
+    --bipi-orange-hover: #c94f00;
+    --bipi-orange-soft: #fff3e8;
     --bipi-dark: #171717;
-    --bipi-gray: #909090;
-    --bipi-border: #e6e6e6;
+    --bipi-text: #343434;
+    --bipi-gray: #667085;
+    --bipi-gray-light: #8a94a3;
+    --bipi-border: #d9dde5;
     --bipi-background: #f4f5f7;
+    --bipi-surface: #ffffff;
+    --bipi-field: #fafafa;
+    --bipi-focus: #155eef;
+    --bipi-danger: #b42318;
+    --bipi-danger-soft: #fff1f0;
+    --bipi-success: #047857;
+    --bipi-info: #075985;
+    --bipi-info-soft: #effaff;
+    --bipi-radius-sm: 10px;
+    --bipi-radius-md: 12px;
+    --bipi-radius-lg: 24px;
+    --bipi-radius-card: 34px;
+    --bipi-shadow: 0 12px 35px rgba(23, 23, 23, 0.08);
+    --bipi-transition: 180ms ease;
 }
 
-/* Fundo da página de Login */
+/* ==========================================================
+   BASE, ACESSIBILIDADE E ESTADOS GLOBAIS
+   ========================================================== */
 
-body.bipi-auth-page {
-    margin: 0;
-    min-height: 100vh;
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    color: var(--bipi-text);
     background: var(--bipi-background);
     font-family: Arial, Helvetica, sans-serif;
+    line-height: 1.5;
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
 }
 
-/* Centralização do card */
-
-.bipi-auth {
+body {
+    margin: 0;
+    min-width: 320px;
     min-height: 100vh;
     min-height: 100dvh;
+    background: var(--bipi-background);
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+    button,
+    a,
+    label,
+    select,
+    input[type="checkbox"],
+    input[type="radio"] {
+        touch-action: manipulation;
+    }
+
+button,
+[role="button"] {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+    button:not(:disabled),
+    a[href],
+    label[for],
+    select,
+    input[type="checkbox"],
+    input[type="radio"] {
+        cursor: pointer;
+    }
+
+input::placeholder,
+textarea::placeholder {
+    color: #7b8494;
+    opacity: 1;
+}
+
+:where(a, button, input, select, textarea, [role="button"]):focus-visible {
+    outline: 3px solid var(--bipi-focus);
+    outline-offset: 3px;
+}
+
+:where(input, select, textarea):focus-visible {
+    border-color: var(--bipi-focus);
+    box-shadow: 0 0 0 3px rgba(21, 94, 239, 0.14);
+}
+
+:where(button, input, select, textarea):disabled,
+[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.62;
+    filter: saturate(0.55);
+}
+
+[aria-invalid="true"],
+.input-validation-error,
+.bipi-field-error {
+    border-color: var(--bipi-danger) !important;
+}
+
+[aria-current="page"],
+[aria-selected="true"],
+[aria-pressed="true"] {
+    font-weight: 800;
+}
+
+.text-danger,
+.bipi-validation,
+[role="alert"] {
+    color: var(--bipi-danger);
+    font-weight: 700;
+}
+
+.bipi-validation {
+    margin-bottom: 12px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+    .bipi-validation:empty,
+    .bipi-validation.validation-summary-valid {
+        display: none;
+    }
+
+/* ==========================================================
+   AUTENTICAÇÃO E LOGIN
+   ========================================================== */
+
+body.bipi-auth-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--bipi-background);
+}
+
+.bipi-auth {
     display: flex;
     align-items: center;
     justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
     padding: 20px;
 }
 
-/* Ajustes do card já criado */
-
 .bipi-auth-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
     width: 100%;
     max-width: 390px;
     min-height: 700px;
     padding: 48px 28px 36px;
+    overflow: hidden;
+    background: var(--bipi-surface);
+    border-radius: var(--bipi-radius-card);
+    box-shadow: var(--bipi-shadow);
 }
 
     .bipi-auth-card::before {
-        content: "";
         position: absolute;
         top: 0;
-        left: 10%;
         right: 10%;
+        left: 10%;
         height: 3px;
         background: var(--bipi-orange);
+        content: "";
     }
-
-/* Logo BiPi */
 
 .bipi-auth-header {
     display: flex;
     flex-direction: column;
     align-items: center;
-    text-align: center;
     margin-bottom: 35px;
+    text-align: center;
 }
 
 .bipi-logo {
@@ -78,26 +208,23 @@ body.bipi-auth-page {
 .bipi-logo-pin {
     color: var(--bipi-orange);
     font-size: 14px;
-    vertical-align: top;
     letter-spacing: 0;
+    vertical-align: top;
 }
 
 .bipi-logo-subtitle {
+    margin-top: 6px;
     color: var(--bipi-orange);
     font-size: 12px;
     font-weight: 800;
     letter-spacing: 5px;
-    margin-top: 6px;
 }
 
 .bipi-welcome {
+    margin: 20px 0 0;
     color: var(--bipi-gray);
     font-size: 13px;
-    margin-top: 20px;
-    margin-bottom: 0;
 }
-
-/* Formulário */
 
 .bipi-login-form {
     width: 100%;
@@ -109,83 +236,117 @@ body.bipi-auth-page {
 
     .bipi-field label {
         display: block;
+        margin-bottom: 8px;
         color: #434343;
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 1.2px;
-        margin-bottom: 10px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
     }
 
-    .bipi-field input {
+    .bipi-field input,
+    .bipi-field select,
+    .bipi-field textarea {
         display: block;
         width: 100%;
-        height: 50px;
+        min-height: 48px;
         padding: 0 15px;
-        font-size: 14px;
-        background: #fafafa;
+        color: var(--bipi-text);
+        font-size: 16px;
+        background: var(--bipi-field);
         border: 1px solid var(--bipi-border);
-        border-radius: 11px;
+        border-radius: var(--bipi-radius-md);
         outline: none;
-        transition: border-color 0.2s, box-shadow 0.2s;
+        transition: border-color var(--bipi-transition), box-shadow var(--bipi-transition), background var(--bipi-transition);
     }
 
-        .bipi-field input::placeholder {
-            color: #b5b5b5;
+    .bipi-field textarea {
+        min-height: 110px;
+        padding-block: 12px;
+        resize: vertical;
+    }
+
+        .bipi-field input:focus,
+        .bipi-field select:focus,
+        .bipi-field textarea:focus {
+            background: var(--bipi-surface);
+            border-color: var(--bipi-focus);
+            box-shadow: 0 0 0 3px rgba(21, 94, 239, 0.14);
         }
 
-        .bipi-field input:focus {
-            border-color: var(--bipi-orange);
-            box-shadow: 0 0 0 3px rgba(255, 107, 0, 0.12);
-        }
-
-.bipi-input-password {
+.bipi-input-password,
+.bipi-password-wrapper {
     position: relative;
+    width: 100%;
 }
 
-    .bipi-input-password input {
-        padding-right: 80px;
+    .bipi-input-password input,
+    .bipi-password-wrapper input {
+        padding-right: 88px;
     }
 
 .bipi-password-toggle {
     position: absolute;
     top: 50%;
-    right: 12px;
-    transform: translateY(-50%);
-    background: transparent;
-    border: none;
+    right: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
     padding: 6px;
-    color: #707070;
-    font-size: 11px;
-    cursor: pointer;
+    color: #4b5563;
+    font-size: 12px;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    transform: translateY(-50%);
 }
 
-/* Botão laranja */
+    .bipi-password-toggle:hover {
+        color: var(--bipi-dark);
+        background: #f0f1f3;
+    }
 
-.bipi-btn-primary {
+.bipi-btn-primary,
+.bipi-google-next,
+.bipi-bank-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
     min-height: 50px;
-    margin-top: 15px;
-    border: none;
-    border-radius: 11px;
-    background: var(--bipi-orange);
+    padding: 12px 18px;
     color: #fff;
     font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s;
+    font-weight: 800;
+    background: var(--bipi-orange);
+    border: 0;
+    border-radius: var(--bipi-radius-md);
+    transition: background var(--bipi-transition), transform var(--bipi-transition);
 }
 
-    .bipi-btn-primary:hover {
+.bipi-btn-primary {
+    margin-top: 15px;
+}
+
+    .bipi-btn-primary:hover,
+    .bipi-google-next:hover,
+    .bipi-bank-submit:hover {
         background: var(--bipi-orange-hover);
     }
 
-    .bipi-btn-primary:focus-visible,
-    .bipi-password-toggle:focus-visible {
-        outline: 3px solid #1f2937;
-        outline-offset: 3px;
+    .bipi-btn-primary:active,
+    .bipi-google-next:active,
+    .bipi-bank-submit:active {
+        transform: translateY(1px);
     }
 
-/* Rodapé do Login */
+    .bipi-btn-primary:disabled,
+    .bipi-google-next:disabled,
+    .bipi-bank-submit:disabled {
+        color: #5f6672;
+        background: #e1e4e8;
+    }
 
 .bipi-auth-footer {
     margin-top: auto;
@@ -194,51 +355,20 @@ body.bipi-auth-page {
 }
 
     .bipi-auth-footer p {
-        color: #969696;
-        font-size: 13px;
         margin: 0;
+        color: var(--bipi-gray);
+        font-size: 13px;
     }
 
     .bipi-auth-footer a {
         color: var(--bipi-orange);
-        font-weight: 700;
-        text-decoration: none;
+        font-weight: 800;
+        text-underline-offset: 3px;
     }
 
-/* Mensagens de validação */
-
-.bipi-validation {
-    color: #c62828;
-    font-size: 12px;
-    margin-bottom: 12px;
-}
-
-    .bipi-validation:empty,
-    .bipi-validation.validation-summary-valid {
-        display: none;
-    }
-
-/* Adaptação para celulares */
-
-@media (max-width: 480px) {
-    .bipi-auth {
-        padding: 0;
-        align-items: stretch;
-    }
-
-    .bipi-auth-card {
-        max-width: none;
-        min-height: 100vh;
-        min-height: 100dvh;
-        border-radius: 0;
-        padding: 48px 25px 30px;
-        box-shadow: none;
-    }
-}
-
-/* ==========================================
-   BIPI ENTREGAS — CRIAR CONTA
-   ========================================== */
+/* ==========================================================
+   CRIAR CONTA
+   ========================================================== */
 
 .bipi-register-card {
     min-height: 720px;
@@ -251,97 +381,96 @@ body.bipi-auth-page {
 .bipi-register-top {
     position: relative;
     display: flex;
-    justify-content: center;
     align-items: center;
-    min-height: 36px;
+    justify-content: center;
+    min-height: 44px;
     margin-bottom: 24px;
 }
 
 .bipi-back-button {
     position: absolute;
     left: 0;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background: #f5f5f5;
-    color: #555;
+    width: 44px;
+    height: 44px;
+    color: #4b5563;
     font-size: 27px;
     line-height: 1;
     text-decoration: none;
+    background: #f0f1f3;
+    border-radius: 50%;
 }
 
     .bipi-back-button:hover {
         color: var(--bipi-orange);
+        background: var(--bipi-orange-soft);
     }
 
 .bipi-register-step {
     color: var(--bipi-orange);
     font-size: 11px;
     font-weight: 800;
-    letter-spacing: 2px;
+    letter-spacing: 0.14em;
 }
 
 .bipi-register-header h1 {
+    margin: 0 0 7px;
     color: var(--bipi-dark);
     font-size: 23px;
     font-weight: 800;
-    margin-bottom: 7px;
+    line-height: 1.25;
 }
 
 .bipi-register-header p {
-    color: var(--bipi-gray);
-    font-size: 12px;
     margin: 0;
+    color: var(--bipi-gray);
+    font-size: 13px;
+    line-height: 1.55;
 }
 
 .bipi-register-form .bipi-field {
     margin-bottom: 17px;
 }
 
-    .bipi-register-form .bipi-field label {
-        margin-bottom: 8px;
-    }
-
-    .bipi-register-form .bipi-field input {
-        height: 44px;
-    }
-
-    .bipi-register-form .bipi-field small {
+    .bipi-register-form .bipi-field small,
+    .bipi-documents-form .bipi-field small {
         display: block;
-        color: #999;
-        font-size: 11px;
-        margin-top: 6px;
+        margin-top: 7px;
+        color: var(--bipi-gray);
+        font-size: 12px;
+        line-height: 1.5;
     }
 
-.bipi-register-form .text-danger {
+.bipi-register-form .text-danger,
+.bipi-documents-form .text-danger,
+.bipi-register-form > .text-danger {
     display: block;
-    font-size: 11px;
-    margin-top: 4px;
+    margin-top: 5px;
+    color: var(--bipi-danger);
+    font-size: 12px;
 }
-
-/* Seleção de perfil */
 
 .bipi-profile-section {
-    border: 0;
-    padding: 0;
-    margin: 20px 0 16px;
     min-width: 0;
+    margin: 20px 0 16px;
+    padding: 0;
+    border: 0;
 }
 
-    .bipi-profile-section legend {
-        color: #434343;
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 1px;
+    .bipi-profile-section legend,
+    .bipi-bank-account-type legend {
         margin-bottom: 10px;
+        color: #434343;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
     }
 
 .bipi-profile-options {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
 }
 
@@ -352,66 +481,100 @@ body.bipi-auth-page {
 
     .bipi-profile-option input {
         position: absolute;
-        opacity: 0;
         width: 1px;
         height: 1px;
+        opacity: 0;
     }
 
     .bipi-profile-option span {
         display: flex;
         align-items: center;
         justify-content: center;
-        min-height: 44px;
-        border: 1px solid var(--bipi-border);
-        border-radius: 10px;
-        background: #fafafa;
-        color: #777;
+        min-height: 48px;
+        padding: 8px 12px;
+        color: #4b5563;
         font-size: 12px;
         font-weight: 700;
-        transition: 0.2s;
+        background: var(--bipi-field);
+        border: 1px solid var(--bipi-border);
+        border-radius: var(--bipi-radius-sm);
+        transition: var(--bipi-transition);
     }
 
     .bipi-profile-option input:checked + span {
-        background: #fff4eb;
         color: var(--bipi-orange);
-        border-color: var(--bipi-orange);
+        background: var(--bipi-orange-soft);
+        border: 2px solid var(--bipi-orange);
     }
 
+        .bipi-profile-option input:checked + span::before {
+            margin-right: 7px;
+            font-weight: 900;
+            content: "✓";
+        }
+
     .bipi-profile-option input:focus-visible + span {
-        outline: 3px solid #1f2937;
-        outline-offset: 2px;
+        outline: 3px solid var(--bipi-focus);
+        outline-offset: 3px;
     }
 
 .bipi-register-info {
-    font-size: 11px;
-    color: #888;
-    line-height: 1.5;
     margin-bottom: 16px;
+    color: var(--bipi-gray);
+    font-size: 12px;
+    line-height: 1.55;
 }
-
-/* Botão */
 
 .bipi-register-form .bipi-btn-primary {
     margin-top: 8px;
 }
 
-/* Responsividade */
-
-@media (max-width: 480px) {
-    .bipi-register-card {
-        min-height: 100vh;
-        min-height: 100dvh;
-        padding-top: 28px;
-    }
-
-    .bipi-register-header {
-        margin-bottom: 22px;
-    }
+.bipi-register-passwords {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 18px;
 }
 
-/* ==========================================
-   BIPI — CADASTRAR ENDEREÇO
-   ========================================== */
+    .bipi-register-passwords .bipi-field,
+    .bipi-register-passwords input {
+        min-width: 0;
+    }
+
+.bipi-register-terms,
+.bipi-google-terms {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 22px;
+    color: #4b5563;
+    font-size: 12px;
+    line-height: 1.6;
+    cursor: pointer;
+}
+
+    .bipi-register-terms input[type="checkbox"],
+    .bipi-google-terms input {
+        flex: 0 0 auto;
+        width: 20px;
+        height: 20px;
+        margin-top: 1px;
+        accent-color: var(--bipi-orange);
+    }
+
+    .bipi-register-terms label {
+        flex: 1;
+        cursor: pointer;
+    }
+
+    .bipi-google-terms strong {
+        color: var(--bipi-orange);
+        font-weight: 800;
+    }
+
+/* ==========================================================
+   CADASTRAR ENDEREÇO
+   ========================================================== */
 
 .bipi-address-card {
     min-height: 760px;
@@ -424,11 +587,11 @@ body.bipi-auth-page {
 .bipi-address-section-title {
     margin: 22px 0 18px;
     padding-bottom: 10px;
-    border-bottom: 1px solid #ededed;
-    color: #fb6900;
-    font-size: 11px;
+    color: var(--bipi-orange);
+    font-size: 12px;
     font-weight: 800;
-    letter-spacing: 1.5px;
+    letter-spacing: 0.1em;
+    border-bottom: 1px solid var(--bipi-border);
 }
 
 .bipi-address-card .bipi-field {
@@ -436,225 +599,218 @@ body.bipi-auth-page {
 }
 
     .bipi-address-card .bipi-field input {
-        background-color: #f9f9fa;
-        border: 1px solid #e4e4e7;
-        border-radius: 11px;
+        background: var(--bipi-field);
+        border-color: var(--bipi-border);
     }
 
         .bipi-address-card .bipi-field input:focus {
-            border-color: #ff6b00;
-            background: #fff;
+            background: var(--bipi-surface);
+            border-color: var(--bipi-focus);
         }
 
 .bipi-address-warning {
-    color: #e36a1a;
-    font-size: 11px;
-    line-height: 1.5;
     margin: 8px 0 0;
+    padding: 10px 12px;
+    color: #8a3b00;
+    font-size: 12px;
+    line-height: 1.5;
+    background: #fff7ed;
+    border-left: 3px solid var(--bipi-orange);
+    border-radius: 6px;
 }
 
 .bipi-address-extra {
-    margin-top: 22px;
-    margin-bottom: 24px;
+    margin: 22px 0 24px;
 }
 
 .bipi-address-checkbox {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 12px;
-    color: #444;
+    min-height: 44px;
+    color: var(--bipi-text);
+    font-size: 13px;
     cursor: pointer;
 }
 
     .bipi-address-checkbox input {
-        width: 17px;
-        height: 17px;
-        accent-color: #ff6b00;
+        width: 20px;
+        height: 20px;
+        accent-color: var(--bipi-orange);
     }
 
 .bipi-address-extra p {
-    color: #999;
-    font-size: 11px;
+    margin: 9px 0 0 30px;
+    color: var(--bipi-gray);
+    font-size: 12px;
     line-height: 1.5;
-    margin: 9px 0 0;
 }
 
 .bipi-address-card .bipi-btn-primary {
-    margin-top: 8px;
-    margin-bottom: 10px;
+    margin: 8px 0 10px;
 }
 
+/* ==========================================================
+   DOCUMENTOS DO ENTREGADOR
+   ========================================================== */
 
-/* ==========================================
-   BIPI ENTREGAS — DOCUMENTOS DO ENTREGADOR
-   ========================================== */
-
-.bipi-documents-page {
+.bipi-documents-page,
+.bipi-bank-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
     padding: 20px;
 }
 
-.bipi-documents-card {
+.bipi-documents-card,
+.bipi-bank-card {
     display: flex;
     flex-direction: column;
     width: 100%;
     max-width: 390px;
     min-height: 720px;
     overflow: hidden;
-    background: #fff;
-    border-radius: 34px;
-    box-shadow: 0 12px 35px rgba(0, 0, 0, .08);
+    background: var(--bipi-surface);
+    border-radius: var(--bipi-radius-card);
+    box-shadow: var(--bipi-shadow);
 }
 
-/* Cabeçalho laranja */
-
-.bipi-documents-header {
-    background: #ff6b00;
+.bipi-documents-header,
+.bipi-bank-header {
+    padding: 24px 24px 44px;
     color: #fff;
-    padding: 24px 24px 42px;
+    background: var(--bipi-orange);
 }
 
-.bipi-documents-top {
+.bipi-documents-top,
+.bipi-bank-top {
     display: flex;
     align-items: center;
-    gap: 48px;
+    gap: 24px;
     margin-bottom: 38px;
 }
 
-.bipi-documents-back {
-    display: flex;
+.bipi-documents-back,
+.bipi-bank-back {
+    display: inline-flex;
+    flex: 0 0 44px;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, .2);
+    width: 44px;
+    height: 44px;
     color: #fff;
     font-size: 28px;
     text-decoration: none;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
 }
 
-    .bipi-documents-back:hover {
+    .bipi-documents-back:hover,
+    .bipi-bank-back:hover {
         color: #fff;
-        background: rgba(255, 255, 255, .3);
+        background: rgba(255, 255, 255, 0.3);
     }
 
-.bipi-documents-brand {
+.bipi-documents-brand,
+.bipi-bank-brand {
     display: flex;
     align-items: center;
     gap: 12px;
 }
 
-    .bipi-documents-brand strong {
+    .bipi-documents-brand strong,
+    .bipi-bank-brand strong {
         font-size: 17px;
         font-weight: 800;
     }
 
-    .bipi-documents-brand span {
+    .bipi-documents-brand span,
+    .bipi-bank-brand span {
         padding-left: 12px;
-        border-left: 1px solid rgba(255, 255, 255, .45);
         font-size: 12px;
+        border-left: 1px solid rgba(255, 255, 255, 0.55);
     }
 
-.bipi-documents-header h1 {
+.bipi-documents-header h1,
+.bipi-bank-header h1 {
     margin: 0 0 10px;
+    color: #fff;
     font-size: 26px;
     font-weight: 800;
-    line-height: 1.15;
+    line-height: 1.2;
 }
 
-.bipi-documents-header p {
-    max-width: 290px;
+.bipi-documents-header p,
+.bipi-bank-header p {
+    max-width: 300px;
     margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-    color: rgba(255, 255, 255, .85);
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 13px;
+    line-height: 1.55;
 }
 
-/* Área branca */
-
-.bipi-documents-content {
+.bipi-documents-content,
+.bipi-bank-content {
     position: relative;
     flex: 1;
     margin-top: -18px;
     padding: 28px 24px 24px;
-    background: #fff;
-    border-radius: 24px 24px 0 0;
+    background: var(--bipi-surface);
+    border-radius: var(--bipi-radius-lg) var(--bipi-radius-lg) 0 0;
 }
 
-.bipi-documents-form {
+.bipi-documents-form,
+.bipi-bank-form {
     display: flex;
     flex-direction: column;
     min-height: 100%;
 }
 
-    .bipi-documents-form .bipi-field {
+    .bipi-documents-form .bipi-field,
+    .bipi-bank-form .bipi-field {
         margin-bottom: 19px;
     }
 
-        .bipi-documents-form .bipi-field label {
-            letter-spacing: 1px;
-        }
-
-        .bipi-documents-form .bipi-field input {
-            background: #fafafa;
-        }
-
-        .bipi-documents-form .bipi-field small {
-            display: block;
-            margin-top: 7px;
-            color: #999;
-            font-size: 11px;
-        }
-
-    .bipi-documents-form .text-danger {
-        display: block;
-        margin-top: 5px;
-        font-size: 11px;
-    }
-
-    /* Upload */
-
     .bipi-documents-form input.bipi-document-upload {
-        height: auto;
-        min-height: 50px;
-        padding: 10px;
-        font-size: 12px;
+        min-height: 52px;
+        padding: 9px;
+        font-size: 13px;
     }
 
 .bipi-document-upload::file-selector-button {
+    min-height: 34px;
     margin-right: 12px;
-    padding: 7px 10px;
-    background: #fff1e6;
-    border: 0;
+    padding: 7px 12px;
+    color: #9a3f00;
+    font-weight: 700;
+    background: var(--bipi-orange-soft);
+    border: 1px solid #ffc99f;
     border-radius: 7px;
-    color: #d95c00;
-    font-weight: 600;
     cursor: pointer;
 }
-
-/* Aviso informativo */
 
 .bipi-documents-notice {
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    padding: 15px 12px;
     margin: 4px 0 35px;
-    background: #effaff;
-    border: 1px solid #bde9f6;
-    border-radius: 11px;
+    padding: 15px 12px;
+    background: var(--bipi-info-soft);
+    border: 1px solid #9bd7e9;
+    border-radius: var(--bipi-radius-md);
 }
 
 .bipi-notice-icon {
-    color: #168db9;
+    color: var(--bipi-info);
     font-size: 17px;
 }
 
 .bipi-documents-notice p {
     margin: 0;
-    color: #307b98;
-    font-size: 11px;
+    color: var(--bipi-info);
+    font-size: 12px;
     line-height: 1.6;
 }
 
@@ -662,34 +818,15 @@ body.bipi-auth-page {
     margin-top: auto;
 }
 
-/* Celulares */
-
-@media (max-width: 480px) {
-    .bipi-documents-page {
-        padding: 0;
-    }
-
-    .bipi-documents-card {
-        max-width: none;
-        min-height: 100vh;
-        min-height: 100dvh;
-        border-radius: 0;
-        box-shadow: none;
-    }
-}
-
-
-/* ==========================================
-   BIPI ENTREGAS — AGUARDANDO APROVAÇÃO
-   ========================================== */
+/* ==========================================================
+   AGUARDANDO APROVAÇÃO
+   ========================================================== */
 
 .bipi-approval-card {
+    align-items: center;
     min-height: 720px;
     padding: 42px 32px 36px;
-    align-items: center;
 }
-
-/* Identidade */
 
 .bipi-approval-brand {
     display: flex;
@@ -697,8 +834,6 @@ body.bipi-auth-page {
     width: 100%;
     margin-top: 10px;
 }
-
-/* Conteúdo central */
 
 .bipi-approval-content {
     display: flex;
@@ -709,8 +844,6 @@ body.bipi-auth-page {
     text-align: center;
 }
 
-/* Relógio */
-
 .bipi-approval-clock {
     display: flex;
     align-items: center;
@@ -718,37 +851,33 @@ body.bipi-auth-page {
     width: 84px;
     height: 84px;
     margin-bottom: 25px;
-    border: 1px solid #ffd4ae;
+    color: var(--bipi-orange);
+    background: var(--bipi-orange-soft);
+    border: 2px solid #ffc99f;
     border-radius: 50%;
-    background: #fff8f2;
-    color: #ff6b00;
-    box-shadow: 0 0 0 5px rgba(255, 107, 0, .04);
+    box-shadow: 0 0 0 5px rgba(232, 95, 0, 0.06);
 }
 
-/* Títulos */
-
 .bipi-approval-content h1 {
-    color: #161616;
+    margin: 0 0 14px;
+    color: var(--bipi-dark);
     font-size: 23px;
     font-weight: 800;
-    line-height: 1.15;
-    margin: 0 0 14px;
+    line-height: 1.2;
 }
 
 .bipi-approval-description {
-    max-width: 280px;
-    color: #999;
-    font-size: 12px;
+    max-width: 290px;
+    margin: 0 0 40px;
+    color: var(--bipi-gray);
+    font-size: 13px;
     line-height: 1.7;
-    margin-bottom: 40px;
 }
-
-/* Lista de etapas */
 
 .bipi-approval-steps {
     display: flex;
-    flex-direction: column;
     align-self: stretch;
+    flex-direction: column;
     gap: 20px;
     text-align: left;
 }
@@ -757,592 +886,152 @@ body.bipi-auth-page {
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 24px;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.bipi-step-icon {
-    display: flex;
-    flex: 0 0 24px;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    font-size: 12px;
-}
-
-/* Concluídas */
-
-.bipi-approval-step.completed {
-    color: #222;
-}
-
-    .bipi-approval-step.completed .bipi-step-icon {
-        background: #ff6b00;
-        color: white;
-    }
-
-/* Em análise */
-
-.bipi-approval-step.current {
-    color: #ff6b00;
-}
-
-    .bipi-approval-step.current .bipi-step-icon {
-        background: #fff8f2;
-        border: 1px solid #ff6b00;
-        color: #ff6b00;
-    }
-
-/* Pendente */
-
-.bipi-approval-step.pending {
-    color: #aaa;
-}
-
-    .bipi-approval-step.pending .bipi-step-icon {
-        background: #f4f4f5;
-        color: #ccc;
-    }
-
-/* Rodapé */
-
-.bipi-approval-footer {
-    width: 100%;
-    margin-top: auto;
-    padding-top: 42px;
-    text-align: center;
-}
-
-    .bipi-approval-footer p {
-        color: #999;
-        font-size: 11px;
-        line-height: 1.6;
-        margin-bottom: 17px;
-    }
-
-.bipi-approval-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-}
-
-    .bipi-approval-button:hover {
-        color: white;
-    }
-
-/* Mobile */
-
-@media (max-width: 480px) {
-    .bipi-approval-card {
-        min-height: 100vh;
-        min-height: 100dvh;
-        padding: 40px 28px 30px;
-    }
-
-    .bipi-approval-content {
-        margin-top: 50px;
-    }
-}
-
-/* ==========================================
-   BIPI — TELA AGUARDANDO APROVAÇÃO
-   ========================================== */
-
-.bipi-approval-card {
-    min-height: 720px;
-    padding: 42px 32px 36px;
-    align-items: center;
-}
-
-/* Logo */
-
-.bipi-approval-brand {
-    display: flex;
-    justify-content: center;
-    width: 100%;
-    margin-top: 10px;
-}
-
-/* Conteúdo */
-
-.bipi-approval-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-    margin-top: 58px;
-    text-align: center;
-}
-
-/* Relógio */
-
-.bipi-approval-clock {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 84px;
-    height: 84px;
-    margin-bottom: 25px;
-    border: 1px solid #ffd4ae;
-    border-radius: 50%;
-    background: #fff8f2;
-    color: #ff6b00;
-    box-shadow: 0 0 0 5px rgba(255, 107, 0, 0.04);
-}
-
-/* Título */
-
-.bipi-approval-content h1 {
-    color: #161616;
-    font-size: 23px;
-    font-weight: 800;
-    line-height: 1.15;
-    margin: 0 0 14px;
-}
-
-/* Descrição */
-
-.bipi-approval-description {
-    max-width: 280px;
-    color: #999;
-    font-size: 12px;
-    line-height: 1.7;
-    margin-bottom: 40px;
-}
-
-/* Etapas */
-
-.bipi-approval-steps {
-    display: flex;
-    flex-direction: column;
-    align-self: stretch;
-    gap: 20px;
-    text-align: left;
-}
-
-.bipi-approval-step {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 24px;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.bipi-step-icon {
-    display: flex;
-    flex: 0 0 24px;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    font-size: 12px;
-}
-
-/* Etapas concluídas */
-
-.bipi-approval-step.completed {
-    color: #222;
-}
-
-    .bipi-approval-step.completed .bipi-step-icon {
-        background: #ff6b00;
-        color: white;
-    }
-
-/* Em análise */
-
-.bipi-approval-step.current {
-    color: #ff6b00;
-}
-
-    .bipi-approval-step.current .bipi-step-icon {
-        background: #fff8f2;
-        border: 1px solid #ff6b00;
-        color: #ff6b00;
-    }
-
-/* Pendente */
-
-.bipi-approval-step.pending {
-    color: #aaa;
-}
-
-    .bipi-approval-step.pending .bipi-step-icon {
-        background: #f4f4f5;
-        color: #ccc;
-    }
-
-/* Rodapé */
-
-.bipi-approval-footer {
-    width: 100%;
-    margin-top: auto;
-    padding-top: 42px;
-    text-align: center;
-}
-
-    .bipi-approval-footer p {
-        color: #999;
-        font-size: 11px;
-        line-height: 1.6;
-        margin-bottom: 17px;
-    }
-
-.bipi-approval-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-}
-
-    .bipi-approval-button:hover {
-        color: white;
-    }
-
-/* Responsividade */
-
-@media (max-width: 480px) {
-    .bipi-approval-card {
-        min-height: 100vh;
-        min-height: 100dvh;
-        padding: 40px 28px 30px;
-    }
-
-    .bipi-approval-content {
-        margin-top: 50px;
-    }
-}
-
-/* ==========================================
-   BIPI — CONTA BANCÁRIA
-   ========================================== */
-
-.bipi-bank-card {
-    width: 100%;
-    max-width: 390px;
-    min-height: 720px;
-    display: flex;
-    flex-direction: column;
-    background: #fff;
-    border-radius: 34px;
-    overflow: hidden;
-    box-shadow: 0 12px 35px rgba(0, 0, 0, .08);
-}
-
-.bipi-bank-header {
-    background: #ff6b00;
-    color: white;
-    padding: 25px 24px 44px;
-}
-
-.bipi-bank-top {
-    display: flex;
-    align-items: center;
-    gap: 48px;
-    margin-bottom: 38px;
-}
-
-.bipi-bank-back {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background: rgba(255,255,255,.2);
-    color: white;
-    font-size: 27px;
-    text-decoration: none;
-}
-
-    .bipi-bank-back:hover {
-        color: white;
-    }
-
-.bipi-bank-brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-    .bipi-bank-brand strong {
-        font-size: 17px;
-    }
-
-    .bipi-bank-brand span {
-        border-left: 1px solid #ffc094;
-        padding-left: 12px;
-        font-size: 12px;
-    }
-
-.bipi-bank-header h1 {
-    font-size: 26px;
-    font-weight: 800;
-    line-height: 1.15;
-    margin-bottom: 10px;
-}
-
-.bipi-bank-header p {
-    color: #fff2e8;
-    font-size: 12px;
-    margin: 0;
-}
-
-.bipi-bank-content {
-    flex: 1;
-    position: relative;
-    margin-top: -18px;
-    padding: 28px 24px 24px;
-    background: white;
-    border-radius: 24px 24px 0 0;
-}
-
-.bipi-bank-form {
-    display: flex;
-    flex-direction: column;
-    min-height: 100%;
-}
-
-    .bipi-bank-form .bipi-field {
-        margin-bottom: 19px;
-    }
-
-.bipi-bank-account-type {
-    border: none;
-    padding: 0;
-    margin: 2px 0 22px;
-}
-
-    .bipi-bank-account-type legend {
-        font-size: 11px;
-        letter-spacing: 1px;
-        color: #555;
-        margin-bottom: 12px;
-    }
-
-    .bipi-bank-account-type label {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        margin-right: 12px;
-        font-size: 12px;
-        color: #444;
-    }
-
-    .bipi-bank-account-type input {
-        accent-color: #ff6b00;
-    }
-
-.bipi-bank-notice {
-    font-size: 11px;
-    color: #888;
-    line-height: 1.5;
-    margin: 10px 0 15px;
-}
-
-.bipi-bank-submit {
-    width: 100%;
-    min-height: 50px;
-    margin-top: auto;
-    border: none;
-    border-radius: 11px;
-    background: #ff6b00;
-    color: white;
-    font-size: 14px;
+    min-height: 32px;
+    font-size: 13px;
     font-weight: 700;
 }
 
-    .bipi-bank-submit:disabled {
-        background: #e5e5e8;
-        color: #a6a6ad;
-        cursor: not-allowed;
-    }
-
-/* Responsividade */
-
-@media (max-width: 480px) {
-    .bipi-bank-page {
-        padding: 0;
-    }
-
-    .bipi-bank-card {
-        max-width: none;
-        min-height: 100vh;
-        min-height: 100dvh;
-        border-radius: 0;
-        box-shadow: none;
-    }
+.bipi-step-icon {
+    display: flex;
+    flex: 0 0 28px;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+    border-radius: 50%;
 }
 
-/* ==========================================
-   AJUSTES — CONTA BANCÁRIA BIPI
-   ========================================== */
+.bipi-approval-step.completed {
+    color: var(--bipi-dark);
+}
 
-.bipi-bank-page {
-    min-height: 100vh;
-    min-height: 100dvh;
+    .bipi-approval-step.completed .bipi-step-icon {
+        color: #fff;
+        background: var(--bipi-success);
+    }
+
+.bipi-approval-step.current {
+    color: #9a3f00;
+}
+
+    .bipi-approval-step.current .bipi-step-icon {
+        color: var(--bipi-orange);
+        background: var(--bipi-orange-soft);
+        border: 2px solid var(--bipi-orange);
+    }
+
+.bipi-approval-step.pending {
+    color: var(--bipi-gray);
+}
+
+    .bipi-approval-step.pending .bipi-step-icon {
+        color: #667085;
+        background: #eaecf0;
+        border: 1px solid #cfd4dc;
+    }
+
+.bipi-approval-footer {
+    width: 100%;
+    margin-top: auto;
+    padding-top: 42px;
+    text-align: center;
+}
+
+    .bipi-approval-footer p {
+        margin: 0 0 17px;
+        color: var(--bipi-gray);
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+.bipi-approval-button {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    text-decoration: none;
 }
 
-.bipi-bank-card {
-    width: 100%;
-    max-width: 390px;
-    min-height: 720px;
-    display: flex;
-    flex-direction: column;
-    background: #ffffff;
-    border-radius: 34px;
-    overflow: hidden;
-    box-shadow: 0 12px 35px rgba(0,0,0,.08);
-}
+    .bipi-approval-button:hover {
+        color: #fff;
+    }
 
-.bipi-bank-header {
-    background: #ff6b00;
-    color: #fff;
-    padding: 25px 24px 44px;
-}
-
-.bipi-bank-header h1 {
-    color: #fff;
-    font-size: 26px;
-    font-weight: 800;
-    line-height: 1.15;
-}
-
-.bipi-bank-header p {
-    color: #fff2e8;
-    font-size: 12px;
-}
-
-.bipi-bank-content {
-    flex: 1;
-    position: relative;
-    margin-top: -18px;
-    padding: 28px 24px 24px;
-    background: #fff;
-    border-radius: 24px 24px 0 0;
-}
-
-/* Campo de busca */
+/* ==========================================================
+   CONTA BANCÁRIA
+   ========================================================== */
 
 .bipi-bank-search {
     position: relative;
 }
 
-.bipi-bank-search svg {
-    position: absolute;
-    left: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #999;
-    pointer-events: none;
-}
+    .bipi-bank-search svg {
+        position: absolute;
+        top: 50%;
+        left: 14px;
+        color: var(--bipi-gray);
+        pointer-events: none;
+        transform: translateY(-50%);
+    }
 
-.bipi-bank-search input {
-    width: 100%;
-    padding-left: 42px !important;
-}
-
-/* Campos */
-
-.bipi-bank-form .bipi-field input {
-    height: 44px;
-    background: #fafafa;
-    border: 1px solid #e6e6e6;
-    border-radius: 11px;
-}
-
-.bipi-bank-form .bipi-field {
-    margin-bottom: 19px;
-}
-
-/* Tipo de conta */
+    .bipi-bank-search input {
+        width: 100%;
+        padding-left: 42px !important;
+    }
 
 .bipi-bank-account-type {
     margin: 2px 0 22px;
     padding: 0;
-    border: none;
+    border: 0;
 }
 
-.bipi-bank-account-type legend {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 1px;
-    margin-bottom: 12px;
-}
+    .bipi-bank-account-type label {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin-right: 12px;
+        gap: 8px;
+        color: var(--bipi-text);
+        font-size: 13px;
+    }
 
-.bipi-bank-account-type label {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    margin-right: 12px;
+    .bipi-bank-account-type input {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--bipi-orange);
+    }
+
+.bipi-bank-notice {
+    margin: 10px 0 15px;
+    color: var(--bipi-gray);
     font-size: 12px;
+    line-height: 1.55;
 }
-
-/* Botão Finalizar */
 
 .bipi-bank-submit {
-    width: 100%;
-    min-height: 50px;
     margin-top: auto;
-    border: none;
-    border-radius: 11px;
-    background: #ff6b00;
-    color: white;
-    font-weight: 700;
 }
 
-.bipi-bank-submit:disabled {
-    background: #e5e5e8;
-    color: #a6a6ad;
-}
-
-/* Responsividade */
-
-@media (max-width: 480px) {
-    .bipi-bank-page {
-        padding: 0;
-    }
-
-    .bipi-bank-card {
-        max-width: none;
-        min-height: 100vh;
-        min-height: 100dvh;
-        border-radius: 0;
-        box-shadow: none;
-    }
-}
-
-/* ==========================================
-   BIPI — SPLASH SCREEN
-   ========================================== */
+/* ==========================================================
+   SPLASH SCREEN
+   ========================================================== */
 
 .bipi-splash-page {
-    background: #f4f5f7;
+    background: var(--bipi-background);
 }
 
 .bipi-splash-card {
-    width: 100%;
-    max-width: 390px;
-    min-height: 720px;
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 100%;
+    max-width: 390px;
+    min-height: 720px;
     overflow: hidden;
-    border-radius: 34px;
-    background: #ff6b00;
     color: #fff;
-    box-shadow: 0 12px 35px rgba(0,0,0,.1);
+    background: var(--bipi-orange);
+    border-radius: var(--bipi-radius-card);
+    box-shadow: var(--bipi-shadow);
 }
 
 .bipi-splash-center {
@@ -1360,16 +1049,16 @@ body.bipi-auth-page {
 
 .bipi-splash-name {
     font-size: 65px;
-    line-height: 1;
     font-weight: 900;
     letter-spacing: -4px;
+    line-height: 1;
 }
 
 .bipi-splash-dot {
     display: inline-block;
     font-size: 15px;
-    vertical-align: top;
     letter-spacing: 0;
+    vertical-align: top;
 }
 
 .bipi-splash-subtitle {
@@ -1386,25 +1075,23 @@ body.bipi-auth-page {
     letter-spacing: 2.5px;
 }
 
-/* Elemento decorativo inferior */
-
 .bipi-splash-globe {
     position: absolute;
-    left: -20%;
     bottom: -230px;
+    left: -20%;
     width: 140%;
     height: 400px;
-    border: 3px solid rgba(255,255,255,.16);
+    border: 3px solid rgba(255, 255, 255, 0.2);
     border-radius: 50%;
 }
 
 .bipi-globe-line {
     position: absolute;
-    left: 0;
     top: 20%;
+    left: 0;
     width: 100%;
     height: 50%;
-    border-top: 2px solid rgba(255,255,255,.14);
+    border-top: 2px solid rgba(255, 255, 255, 0.18);
     border-radius: 50%;
 }
 
@@ -1416,42 +1103,30 @@ body.bipi-auth-page {
         top: 60%;
     }
 
-/* Acesso ao Login */
-
 .bipi-splash-enter {
     position: absolute;
+    bottom: 24px;
     z-index: 3;
-    bottom: 30px;
-    color: white;
-    text-decoration: underline;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    color: #fff;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    border-radius: 8px;
 }
 
     .bipi-splash-enter:focus-visible {
-        outline: 3px solid white;
-        outline-offset: 5px;
+        outline-color: #fff;
     }
 
-/* Celulares */
-
-@media (max-width: 480px) {
-    .bipi-splash-page {
-        padding: 0;
-    }
-
-    .bipi-splash-card {
-        max-width: none;
-        min-height: 100vh;
-        min-height: 100dvh;
-        border-radius: 0;
-        box-shadow: none;
-    }
-}
-
-/* ==========================================
-   BIPI — CADASTRO VIA GOOGLE
-   ========================================== */
+/* ==========================================================
+   CADASTRO VIA GOOGLE
+   ========================================================== */
 
 .bipi-google-card {
     min-height: 720px;
@@ -1465,8 +1140,8 @@ body.bipi-auth-page {
 }
 
     .bipi-google-heading small {
-        color: #aaa;
-        font-size: 10px;
+        color: var(--bipi-gray);
+        font-size: 11px;
     }
 
 .bipi-google-card .bipi-register-header {
@@ -1477,83 +1152,349 @@ body.bipi-auth-page {
     margin-bottom: 20px;
 }
 
-.bipi-google-terms {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    margin-top: 22px;
-    cursor: pointer;
-}
-
-    .bipi-google-terms input {
-        flex: 0 0 auto;
-        width: 17px;
-        height: 17px;
-        accent-color: #ff6b00;
-    }
-
-    .bipi-google-terms span {
-        color: #777;
-        font-size: 11px;
-        line-height: 1.6;
-    }
-
-    .bipi-google-terms strong {
-        color: #ff6b00;
-        font-weight: 700;
-    }
-
 .bipi-google-preview-notice {
     margin: 20px 0 8px;
-    color: #888;
-    font-size: 11px;
-    line-height: 1.5;
+    padding: 10px 12px;
+    color: var(--bipi-gray);
+    font-size: 12px;
+    line-height: 1.55;
+    background: #f8f9fb;
+    border-radius: 8px;
 }
 
 .bipi-google-next {
-    width: 100%;
-    min-height: 48px;
     margin-top: 12px;
-    border: none;
-    border-radius: 11px;
-    background: #ff6b00;
-    color: #fff;
-    font-size: 13px;
-    font-weight: 700;
 }
 
-    .bipi-google-next:disabled {
-        background: #e5e5e8;
-        color: #a6a6ad;
-        cursor: not-allowed;
+/* ==========================================================
+   PAINEL ADMINISTRATIVO
+   ========================================================== */
+
+.bipi-admin-page {
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--bipi-background);
+}
+
+.bipi-admin-app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 420px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: #f9f9f9;
+    box-shadow: 0 8px 30px rgba(23, 23, 23, 0.06);
+}
+
+.bipi-admin-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 68px;
+    padding: 0 20px;
+    background: #fff;
+    border-top: 3px solid var(--bipi-orange);
+    border-bottom: 1px solid var(--bipi-border);
+}
+
+.bipi-admin-menu {
+    color: #4b5563;
+    font-size: 20px;
+}
+
+.bipi-admin-logo {
+    color: var(--bipi-dark);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+
+    .bipi-admin-logo span {
+        color: var(--bipi-orange);
+        font-size: 11px;
+        vertical-align: top;
     }
 
+.bipi-admin-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    background: var(--bipi-orange);
+    border-radius: 50%;
+}
+
+.bipi-admin-content {
+    flex: 1;
+    padding: 24px 20px;
+}
+
+.bipi-admin-welcome h1 {
+    margin: 0 0 8px;
+    color: var(--bipi-dark);
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.bipi-admin-welcome p {
+    margin: 3px 0;
+    color: var(--bipi-gray);
+    font-size: 13px;
+}
+
+.bipi-admin-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.bipi-admin-stat-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 130px;
+    padding: 16px;
+    background: #fff5e9;
+    border: 1px solid #ffc99f;
+    border-radius: 15px;
+}
+
+    .bipi-admin-stat-icon,
+    .bipi-admin-stat-card strong {
+        color: var(--bipi-orange);
+    }
+
+.bipi-admin-stat-icon {
+    font-size: 20px;
+}
+
+.bipi-admin-stat-card strong {
+    margin: 8px 0 6px;
+    font-size: 27px;
+    line-height: 1;
+}
+
+.bipi-admin-stat-card > span:not(.bipi-admin-stat-icon) {
+    color: var(--bipi-dark);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.bipi-admin-stat-card small {
+    margin-top: 5px;
+    color: var(--bipi-gray);
+    font-size: 11px;
+}
+
+.bipi-admin-actions {
+    margin-top: 32px;
+}
+
+    .bipi-admin-actions h2 {
+        margin: 0 0 14px;
+        color: var(--bipi-gray);
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+    }
+
+.bipi-admin-action-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 14px;
+    color: #fff;
+    text-decoration: none;
+    background: var(--bipi-orange);
+    border-radius: 13px;
+    transition: background var(--bipi-transition);
+}
+
+    .bipi-admin-action-link:hover {
+        color: #fff;
+        background: var(--bipi-orange-hover);
+    }
+
+.bipi-admin-action-icon {
+    display: flex;
+    flex: 0 0 40px;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    color: var(--bipi-orange);
+    font-size: 18px;
+    font-weight: 800;
+    background: #fff;
+    border-radius: 10px;
+}
+
+.bipi-admin-action-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+}
+
+    .bipi-admin-action-text strong {
+        font-size: 13px;
+    }
+
+    .bipi-admin-action-text small {
+        color: rgba(255, 255, 255, 0.92);
+        font-size: 11px;
+    }
+
+.bipi-admin-bottom-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 12px;
+    padding: 12px;
+    background: #fff;
+    border-top: 1px solid var(--bipi-border);
+}
+
+    .bipi-admin-bottom-nav a,
+    .bipi-admin-nav-active {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 64px;
+        min-height: 44px;
+        color: #596273;
+        font-size: 12px;
+        text-decoration: none;
+        border-radius: 8px;
+    }
+
+        .bipi-admin-bottom-nav a:hover,
+        .bipi-admin-nav-active,
+        .bipi-admin-bottom-nav a[aria-current="page"] {
+            color: var(--bipi-orange);
+            font-weight: 800;
+            background: var(--bipi-orange-soft);
+        }
+
+/* ==========================================================
+   RESPONSIVIDADE
+   ========================================================== */
+
 @media (max-width: 480px) {
+    .bipi-auth,
+    .bipi-documents-page,
+    .bipi-bank-page,
+    .bipi-splash-page {
+        align-items: stretch;
+        padding: 0;
+    }
+
+    .bipi-auth-card,
+    .bipi-documents-card,
+    .bipi-bank-card,
+    .bipi-splash-card {
+        max-width: none;
+        min-height: 100vh;
+        min-height: 100dvh;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .bipi-auth-card {
+        padding: 40px 24px 28px;
+    }
+
+    .bipi-register-card,
     .bipi-google-card {
         min-height: 100vh;
         min-height: 100dvh;
         padding-top: 28px;
     }
-}
 
-.bipi-password-wrapper {
-    position: relative;
-    width: 100%;
-}
-
-    .bipi-password-wrapper input {
-        width: 100%;
-        padding-right: 85px;
+    .bipi-register-header {
+        margin-bottom: 22px;
     }
 
-.bipi-password-toggle {
-    position: absolute;
-    top: 50%;
-    right: 12px;
-    transform: translateY(-50%);
-    border: none;
-    background: transparent;
-    color: #666;
-    font-size: 12px;
-    cursor: pointer;
+    .bipi-approval-card {
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 40px 24px 30px;
+    }
+
+    .bipi-approval-content {
+        margin-top: 44px;
+    }
+
+    .bipi-admin-app {
+        max-width: none;
+        box-shadow: none;
+    }
+}
+
+@media (max-width: 360px) {
+    .bipi-auth-card {
+        padding-inline: 20px;
+    }
+
+    .bipi-register-passwords,
+    .bipi-profile-options,
+    .bipi-admin-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .bipi-documents-header,
+    .bipi-bank-header,
+    .bipi-documents-content,
+    .bipi-bank-content {
+        padding-inline: 20px;
+    }
+}
+
+/* ==========================================================
+   PREFERÊNCIAS DO USUÁRIO E ALTO CONTRASTE
+   ========================================================== */
+
+@media (hover: hover) {
+    button:not(:disabled):hover {
+        filter: brightness(0.97);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+@media (forced-colors: active) {
+    button,
+    input,
+    select,
+    textarea,
+    .bipi-profile-option span,
+    .bipi-admin-action-link {
+        border: 1px solid ButtonText;
+    }
+
+    [aria-current="page"],
+    [aria-selected="true"],
+    [aria-pressed="true"],
+    .bipi-profile-option input:checked + span {
+        outline: 2px solid Highlight;
+    }
 }

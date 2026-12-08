@@ -77,9 +77,9 @@
                             <li class="nav-item">
                                 <a class="nav-link text-dark"
                                    asp-area=""
-                                   asp-controller="Solicitante"
+                                   asp-controller="Pessoa"
                                    asp-action="Create">
-                                    Cadastrar Solicitante
+                                    Criar conta
                                 </a>
                             </li>
 
@@ -101,7 +101,7 @@
                                 </a>
                             </li>
 
-                            @if (Context.Session.GetString("PerfilAtivo") == "E")
+                            @if (User.IsInRole("Entregador"))
                             {
                                 <li class="nav-item">
                                     <a class="nav-link text-dark"

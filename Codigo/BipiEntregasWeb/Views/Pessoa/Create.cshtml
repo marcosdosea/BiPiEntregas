@@ -1,4 +1,4 @@
-@model BipiEntregasWeb.Models.PessoaViewModel
+@model BipiEntregasWeb.Models.CadastroPessoaViewModel
 
 @{
     ViewData["Title"] = "Criar Conta";
@@ -9,7 +9,6 @@
     <div class="bipi-auth-card bipi-register-card">
 
         <header class="bipi-register-header">
-
             <div class="bipi-register-top">
                 <a asp-controller="Pessoa"
                    asp-action="Login"
@@ -24,119 +23,211 @@
             </div>
 
             <h1>Criar Conta</h1>
-
-            <p>
-                Preencha os dados abaixo para se cadastrar.
-            </p>
+            @if (User.Identity?.IsAuthenticated != true)
+            {
+                <p>Preencha os dados abaixo para se cadastrar.</p>
+            }
         </header>
 
-        <form asp-controller="Pessoa"
-              asp-action="Create"
-              method="post"
-              class="bipi-register-form">
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <form asp-controller="Pessoa"
+                  asp-action="SairParaCadastro"
+                  method="post"
+                  class="bipi-register-form">
+                <p>Você já está conectado. Saia da conta atual para criar outra.</p>
+                <button type="submit" class="bipi-btn-primary">Sair e continuar o cadastro</button>
+            </form>
+        }
+        else
+        {
+            <form asp-controller="Pessoa"
+                  asp-action="Create"
+                  method="post"
+                  class="bipi-register-form">
 
-            @Html.AntiForgeryToken()
+                @Html.AntiForgeryToken()
 
-            <div asp-validation-summary="ModelOnly"
-                 class="bipi-validation"
-                 role="alert">
-            </div>
+                <div asp-validation-summary="ModelOnly"
+                     class="bipi-validation"
+                     role="alert"></div>
 
-            <div class="bipi-field">
-                <label asp-for="Cpf">CPF</label>
-                <input asp-for="Cpf"
-                       inputmode="numeric"
-                       maxlength="11"
-                       placeholder="00000000000"
-                       autocomplete="off" />
-                <small>Verificamos se já existe um cadastro.</small>
-                <span asp-validation-for="Cpf"
-                      class="text-danger"></span>
-            </div>
+                <div class="bipi-field">
+                    <label asp-for="Cpf">CPF</label>
+                    <input asp-for="Cpf"
+                           inputmode="numeric"
+                           maxlength="11"
+                           placeholder="00000000000"
+                           autocomplete="off"
+                           required />
+                    <small>Verificamos se já existe um cadastro.</small>
+                    <span asp-validation-for="Cpf"
+                          class="text-danger"></span>
+                </div>
 
-            <div class="bipi-field">
-                <label asp-for="Nome">NOME E SOBRENOME</label>
-                <input asp-for="Nome"
-                       placeholder="Seu nome completo"
-                       autocomplete="name" />
-                <span asp-validation-for="Nome"
-                      class="text-danger"></span>
-            </div>
+                <div class="bipi-field">
+                    <label asp-for="Nome">NOME E SOBRENOME</label>
+                    <input asp-for="Nome"
+                           placeholder="Seu nome completo"
+                           autocomplete="name"
+                           required />
+                    <span asp-validation-for="Nome"
+                          class="text-danger"></span>
+                </div>
 
-            <div class="bipi-field">
-                <label asp-for="Email">EMAIL</label>
-                <input asp-for="Email"
-                       type="email"
-                       placeholder="seu@email.com"
-                       autocomplete="email" />
-                <span asp-validation-for="Email"
-                      class="text-danger"></span>
-            </div>
+                <div class="bipi-field">
+                    <label asp-for="Email">EMAIL</label>
+                    <input asp-for="Email"
+                           type="email"
+                           placeholder="seu@email.com"
+                           autocomplete="email"
+                           required />
+                    <span asp-validation-for="Email"
+                          class="text-danger"></span>
+                </div>
 
-            <div class="bipi-field">
-                <label asp-for="Telefone">TELEFONE</label>
-                <input asp-for="Telefone"
-                       type="tel"
-                       inputmode="numeric"
-                       maxlength="11"
-                       placeholder="DDD + número"
-                       autocomplete="tel" />
-                <span asp-validation-for="Telefone"
-                      class="text-danger"></span>
-            </div>
+                <div class="bipi-field">
+                    <label asp-for="Telefone">TELEFONE</label>
+                    <input asp-for="Telefone"
+                           type="tel"
+                           inputmode="numeric"
+                           maxlength="11"
+                           placeholder="DDD + número"
+                           autocomplete="tel"
+                           required />
+                    <span asp-validation-for="Telefone"
+                          class="text-danger"></span>
+                </div>
 
-            <div class="bipi-field">
-                <label asp-for="DataNascimento">
-                    DATA DE NASCIMENTO
-                </label>
-                <input asp-for="DataNascimento"
-                       type="date" />
-                <span asp-validation-for="DataNascimento"
-                      class="text-danger"></span>
-            </div>
-
-            <fieldset class="bipi-profile-section">
-                <legend>ESCOLHA O SEU PERFIL</legend>
-
-                <div class="bipi-profile-options">
-
-                    <label class="bipi-profile-option">
-                        <input asp-for="Papel"
-                               type="radio"
-                               value="S" />
-                        <span>Solicitante</span>
+                <div class="bipi-field">
+                    <label asp-for="DataNascimento">
+                        DATA DE NASCIMENTO
                     </label>
+                    <input asp-for="DataNascimento"
+                           type="date"
+                           required />
+                    <span asp-validation-for="DataNascimento"
+                          class="text-danger"></span>
+                </div>
 
-                    <label class="bipi-profile-option">
-                        <input asp-for="Papel"
-                               type="radio"
-                               value="E" />
-                        <span>Entregador</span>
-                    </label>
+                <div class="bipi-register-passwords">
+
+                    <div class="bipi-field">
+                        <label asp-for="Senha">SENHA</label>
+                        <input asp-for="Senha"
+                               type="password"
+                               placeholder="Sua senha"
+                               autocomplete="new-password"
+                               minlength="8"
+                               required />
+                        <span asp-validation-for="Senha"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="bipi-field">
+                        <label asp-for="ConfirmarSenha">CONFIRMAR</label>
+                        <input asp-for="ConfirmarSenha"
+                               type="password"
+                               placeholder="Repita a senha"
+                               autocomplete="new-password"
+                               minlength="8"
+                               required />
+                        <span asp-validation-for="ConfirmarSenha"
+                              class="text-danger"></span>
+                    </div>
 
                 </div>
 
-                <span asp-validation-for="Papel"
+                <fieldset class="bipi-profile-section">
+                    <legend>ESCOLHA O SEU PERFIL</legend>
+
+                    <div class="bipi-profile-options">
+                        <label class="bipi-profile-option">
+                            <input asp-for="Papel"
+                                   type="radio"
+                                   value="S"
+                                   required />
+                            <span>Solicitante</span>
+                        </label>
+
+                        <label class="bipi-profile-option">
+                            <input asp-for="Papel"
+                                   type="radio"
+                                   value="E"
+                                   required />
+                            <span>Entregador</span>
+                        </label>
+                    </div>
+
+                    <span asp-validation-for="Papel"
+                          class="text-danger"></span>
+                </fieldset>
+
+
+                <div class="bipi-register-terms">
+                    <input asp-for="AceitouTermos"
+                           type="checkbox" />
+
+                    <label asp-for="AceitouTermos">
+                        Eu aceito os termos de privacidade
+                        e a política de uso.
+                    </label>
+                </div>
+
+                <span asp-validation-for="AceitouTermos"
                       class="text-danger"></span>
-            </fieldset>
 
-            <p class="bipi-register-info">
-                Cadastros de entregadores ficam pendentes
-                até a validação dos documentos.
-            </p>
 
-            <button type="submit"
-                    class="bipi-btn-primary">
-                Criar Conta
-            </button>
+                <p class="bipi-register-info">
+                    O cadastro será concluído após o preenchimento
+                    do endereço. Para entregadores, também será
+                    necessária a validação dos documentos.
+                </p>
 
-        </form>
+                <button type="submit"
+                        class="bipi-btn-primary">
+                    Próximo
+                </button>
+
+            </form>
+        }
     </div>
 </div>
 
+
+
 @section Scripts {
     @{
-        await Html.RenderPartialAsync(
-            "_ValidationScriptsPartial");
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const checkbox = document.getElementById("AceitouTermos");
+
+            if (!checkbox || !window.jQuery ||
+                !jQuery.validator) {
+                return;
+            }
+
+            const $form = jQuery(checkbox.form);
+
+            // Garante a validação do aceite também no navegador.
+            jQuery.validator.addMethod(
+                "aceiteObrigatorio",
+                function (value, element) {
+                    return element.checked;
+                },
+                "Aceite os termos para continuar."
+            );
+
+            jQuery(checkbox).rules("add", {
+                aceiteObrigatorio: true
+            });
+
+            checkbox.addEventListener("change", function () {
+                jQuery(checkbox).valid();
+            });
+        });
+    </script>
 }

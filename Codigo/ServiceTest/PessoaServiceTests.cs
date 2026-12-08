@@ -28,6 +28,68 @@ namespace ServiceTest
             servicePessoa = new PessoaService(context);
         }
 
+        [TestMethod]
+        public void AlterarStatus_ProtegeUltimoAdministradorERevalidaSessao()
+        {
+            var primeiro = CriarPessoaAdministrativa(80, "A", "A");
+            var segundo = CriarPessoaAdministrativa(81, "A", "A");
+            context.Pessoas.AddRange(primeiro, segundo);
+            context.SaveChanges();
+
+            Assert.AreEqual(AlteracaoStatusPessoa.Concluida, servicePessoa.AlterarStatus(80, false));
+            context.ChangeTracker.Clear();
+            Assert.AreEqual("I", servicePessoa.Get(80)!.Status);
+            Assert.IsFalse(servicePessoa.SessaoValida(80, ["A"]));
+            Assert.AreEqual(AlteracaoStatusPessoa.UltimoAdministrador, servicePessoa.AlterarStatus(81, false));
+            Assert.IsTrue(servicePessoa.SessaoValida(81, ["A"]));
+
+            Assert.AreEqual(AlteracaoStatusPessoa.Concluida, servicePessoa.AlterarStatus(80, true));
+            Assert.IsTrue(servicePessoa.SessaoValida(80, ["A"]));
+        }
+
+        [TestMethod]
+        public void ListarAdministrativo_FiltraContaSeparadamenteDoPerfilEConsultaDocumentos()
+        {
+            var pessoa = CriarPessoaAdministrativa(82, "S", "A");
+            pessoa.PessoaPerfis.Add(new PessoaPerfil { Papel = "E", Status = "P" });
+            pessoa.Cnh = "12345678901";
+            pessoa.DocumentoVeiculo = [1, 2, 3];
+            context.Pessoas.Add(pessoa);
+            context.SaveChanges();
+
+            var resultado = servicePessoa.ListarAdministrativo("82@example.com", "E", "A").Single();
+            Assert.AreEqual("P", resultado.Perfis.Single(p => p.Papel == "E").Status);
+            Assert.IsEmpty(servicePessoa.ListarAdministrativo(null, "E", "P"));
+            Assert.IsTrue(servicePessoa.SessaoValida(82, ["S"]));
+            Assert.IsFalse(servicePessoa.SessaoValida(82, ["E"]));
+            Assert.AreEqual(pessoa.Cnh, servicePessoa.ConsultarDocumentos(82)!.Cnh);
+            CollectionAssert.AreEqual(pessoa.DocumentoVeiculo, servicePessoa.ObterArquivo(82, "veiculo"));
+            Assert.IsNull(servicePessoa.ObterArquivo(82, "../veiculo"));
+
+            servicePessoa.AlterarStatus(82, false);
+            servicePessoa.ApproveRegistration(82);
+            context.ChangeTracker.Clear();
+            Assert.AreEqual("I", servicePessoa.Get(82)!.Status);
+            Assert.IsFalse(servicePessoa.SessaoValida(82, ["S"]));
+            servicePessoa.AlterarStatus(82, true);
+            Assert.IsTrue(servicePessoa.SessaoValida(82, ["S", "E"]));
+        }
+
+        private static Pessoa CriarPessoaAdministrativa(uint id, string papel, string status)
+        {
+            return new Pessoa
+            {
+                Id = id,
+                Nome = $"Pessoa {id}",
+                Email = $"{id}@example.com",
+                Cpf = id.ToString("D11"),
+                Telefone = "79999999999",
+                Papel = papel,
+                Status = status,
+                PessoaPerfis = [new PessoaPerfil { Papel = papel, Status = "A" }]
+            };
+        }
+
         [TestCleanup]
         public void Finalizar()
         {
