@@ -18,10 +18,14 @@ namespace BipiEntregasWeb.Controllers
         private readonly IPessoaService _pessoaService;
         private readonly IMapper _mapper;
 
-        public EntregadorController(IPessoaService pessoaService, IMapper mapper)
+        private readonly ISolicitacaoEntregaService _solicitacaoEntregaService;
+
+
+        public EntregadorController(IPessoaService pessoaService, IMapper mapper, ISolicitacaoEntregaService solicitacaoEntregaService)
         {
             _pessoaService = pessoaService;
             _mapper = mapper;
+            _solicitacaoEntregaService = solicitacaoEntregaService;
         }
 
         // Compatibilidade: reconhece os cadastros antigos (Papel = E)
@@ -51,6 +55,80 @@ namespace BipiEntregasWeb.Controllers
                 return NotFound();
 
             return View(_mapper.Map<EntregadorViewModel>(pessoa));
+        }
+
+        [HttpGet]
+        public ActionResult SolicitacoesDisponiveis()
+        {
+            var idPessoa = HttpContext.Session.GetInt32("IdPessoa");
+
+            if (idPessoa == null || idPessoa <= 0)
+            {
+                return RedirectToAction("Login", "Pessoa");
+            }
+
+            if (HttpContext.Session.GetString("PerfilAtivo") != "E")
+            {
+                return StatusCode(403);
+            }
+
+            try
+            {
+                var solicitacoes = _solicitacaoEntregaService
+                    .GetPendingForDelivery((uint)idPessoa.Value);
+
+                var model = _mapper
+                    .Map<List<SolicitacaoEntregaViewModel>>(solicitacoes);
+
+                return View(model);
+            }
+            catch (InvalidOperationException)
+            {
+                return StatusCode(403);
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult AceitarSolicitacao(uint id)
+        {
+            var idPessoa = HttpContext.Session.GetInt32("IdPessoa");
+
+            if (idPessoa == null || idPessoa <= 0)
+            {
+                return RedirectToAction("Login", "Pessoa");
+            }
+
+            if (HttpContext.Session.GetString("PerfilAtivo") != "E")
+            {
+                return StatusCode(403);
+            }
+
+            if (id == 0)
+            {
+                return BadRequest();
+            }
+
+            try
+            {
+                _solicitacaoEntregaService.AcceptDeliveryRequest(
+                    id,
+                    (uint)idPessoa.Value);
+
+                return RedirectToAction(nameof(SolicitacoesDisponiveis));
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return BadRequest();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ex.Message);
+            }
         }
 
         // O cadastro de entregador agora começa com dados pessoais e endereço

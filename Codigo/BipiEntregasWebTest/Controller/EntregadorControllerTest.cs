@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Moq;
+using System.Diagnostics.CodeAnalysis;
 
 namespace BipiEntregasWeb.Controllers.Tests;
 
@@ -18,11 +19,17 @@ public class EntregadorControllerTests
     private Mock<IMapper> mapperMock = null!;
     private EntregadorController controller = null!;
 
+    private SessaoDeTeste sessao = null!;
+
+    private Mock<ISolicitacaoEntregaService> solicitacaoEntregaServiceMock = null!;
+
     [TestInitialize]
     public void Inicializar()
     {
         pessoaServiceMock = new Mock<IPessoaService>();
         mapperMock = new Mock<IMapper>();
+        solicitacaoEntregaServiceMock = new Mock<ISolicitacaoEntregaService>();
+        sessao = new SessaoDeTeste();
 
         pessoaServiceMock
             .Setup(service => service.GetAll())
@@ -58,7 +65,235 @@ public class EntregadorControllerTests
 
         controller = new EntregadorController(
             pessoaServiceMock.Object,
-            mapperMock.Object);
+            mapperMock.Object,
+            solicitacaoEntregaServiceMock.Object);
+
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                Session = sessao
+            }
+        };
+    }
+
+    [TestMethod]
+    public void SolicitacoesDisponiveis_QuandoNaoEstaLogado_DeveRedirecionarParaLogin()
+    {
+        // Act
+        var resultado = controller.SolicitacoesDisponiveis();
+
+        // Assert
+        var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
+        Assert.AreEqual("Login", redirect.ActionName);
+        Assert.AreEqual("Pessoa", redirect.ControllerName);
+
+        solicitacaoEntregaServiceMock.Verify(
+            service => service.GetPendingForDelivery(It.IsAny<uint>()),
+            Times.Never);
+    }
+
+    [TestMethod]
+    public void SolicitacoesDisponiveis_QuandoPerfilAtivoNaoEhEntregador_DeveRetornar403()
+    {
+        // Arrange
+        sessao.SetInt32("IdPessoa", 7);
+        sessao.SetString("PerfilAtivo", "S");
+
+        // Act
+        var resultado = controller.SolicitacoesDisponiveis();
+
+        // Assert
+        var status = Assert.IsInstanceOfType<StatusCodeResult>(resultado);
+        Assert.AreEqual(403, status.StatusCode);
+
+        solicitacaoEntregaServiceMock.Verify(
+            service => service.GetPendingForDelivery(It.IsAny<uint>()),
+            Times.Never);
+    }
+
+    [TestMethod]
+    public void SolicitacoesDisponiveis_QuandoEntregadorEstaLogado_DeveExibirSolicitacoes()
+    {
+        // Arrange
+        sessao.SetInt32("IdPessoa", 7);
+        sessao.SetString("PerfilAtivo", "E");
+
+        solicitacaoEntregaServiceMock
+            .Setup(service => service.GetPendingForDelivery(7))
+            .Returns(new[]
+            {
+            new Solicitacaoentrega
+            {
+                Id = 20,
+                IdSolicitante = 3,
+                Status = "PENDENTE",
+                DescricaoItem = "Caixa"
+            }
+            });
+
+        mapperMock
+            .Setup(mapper => mapper.Map<List<SolicitacaoEntregaViewModel>>(
+                It.IsAny<object>()))
+            .Returns((object origem) =>
+                ((IEnumerable<Solicitacaoentrega>)origem)
+                    .Select(s => new SolicitacaoEntregaViewModel
+                    {
+                        Id = s.Id,
+                        IdSolicitante = s.IdSolicitante,
+                        Status = s.Status,
+                        DescricaoItem = s.DescricaoItem
+                    })
+                    .ToList());
+
+        // Act
+        var resultado = controller.SolicitacoesDisponiveis();
+
+        // Assert
+        var view = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var solicitacoes =
+            Assert.IsInstanceOfType<List<SolicitacaoEntregaViewModel>>(view.Model);
+
+        Assert.HasCount(1, solicitacoes);
+        Assert.AreEqual(20u, solicitacoes[0].Id);
+        Assert.AreEqual("PENDENTE", solicitacoes[0].Status);
+
+        solicitacaoEntregaServiceMock.Verify(
+            service => service.GetPendingForDelivery(7),
+            Times.Once);
+    }
+
+    [TestMethod]
+    public void SolicitacoesDisponiveis_QuandoEntregadorNaoEstaAprovado_DeveRetornar403()
+    {
+        // Arrange
+        sessao.SetInt32("IdPessoa", 7);
+        sessao.SetString("PerfilAtivo", "E");
+
+        solicitacaoEntregaServiceMock
+            .Setup(service => service.GetPendingForDelivery(7))
+            .Throws(new InvalidOperationException(
+                "É necessário possuir um perfil de entregador aprovado."));
+
+        // Act
+        var resultado = controller.SolicitacoesDisponiveis();
+
+        // Assert
+        var status = Assert.IsInstanceOfType<StatusCodeResult>(resultado);
+        Assert.AreEqual(403, status.StatusCode);
+    }
+
+    [TestMethod]
+    public void AceitarSolicitacao_QuandoNaoEstaLogado_DeveRedirecionarParaLogin()
+    {
+        // Act
+        var resultado = controller.AceitarSolicitacao(20);
+
+        // Assert
+        var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
+        Assert.AreEqual("Login", redirect.ActionName);
+        Assert.AreEqual("Pessoa", redirect.ControllerName);
+
+        solicitacaoEntregaServiceMock.Verify(
+            service => service.AcceptDeliveryRequest(
+                It.IsAny<uint>(), It.IsAny<uint>()),
+            Times.Never);
+    }
+
+    [TestMethod]
+    public void AceitarSolicitacao_QuandoPerfilAtivoNaoEhEntregador_DeveRetornar403()
+    {
+        // Arrange
+        sessao.SetInt32("IdPessoa", 7);
+        sessao.SetString("PerfilAtivo", "S");
+
+        // Act
+        var resultado = controller.AceitarSolicitacao(20);
+
+        // Assert
+        var status = Assert.IsInstanceOfType<StatusCodeResult>(resultado);
+        Assert.AreEqual(403, status.StatusCode);
+
+        solicitacaoEntregaServiceMock.Verify(
+            service => service.AcceptDeliveryRequest(
+                It.IsAny<uint>(), It.IsAny<uint>()),
+            Times.Never);
+    }
+
+    [TestMethod]
+    public void AceitarSolicitacao_QuandoIdEhZero_DeveRetornarBadRequest()
+    {
+        // Arrange
+        sessao.SetInt32("IdPessoa", 7);
+        sessao.SetString("PerfilAtivo", "E");
+
+        // Act
+        var resultado = controller.AceitarSolicitacao(0);
+
+        // Assert
+        Assert.IsInstanceOfType<BadRequestResult>(resultado);
+
+        solicitacaoEntregaServiceMock.Verify(
+            service => service.AcceptDeliveryRequest(
+                It.IsAny<uint>(), It.IsAny<uint>()),
+            Times.Never);
+    }
+
+    [TestMethod]
+    public void AceitarSolicitacao_QuandoServicoAceita_DeveChamarServicoERedirecionar()
+    {
+        // Arrange
+        sessao.SetInt32("IdPessoa", 7);
+        sessao.SetString("PerfilAtivo", "E");
+
+        // Act
+        var resultado = controller.AceitarSolicitacao(20);
+
+        // Assert
+        var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
+        Assert.AreEqual("SolicitacoesDisponiveis", redirect.ActionName);
+
+        solicitacaoEntregaServiceMock.Verify(
+            service => service.AcceptDeliveryRequest(20, 7),
+            Times.Once);
+    }
+
+    [TestMethod]
+    public void AceitarSolicitacao_QuandoSolicitacaoNaoExiste_DeveRetornarNotFound()
+    {
+        // Arrange
+        sessao.SetInt32("IdPessoa", 7);
+        sessao.SetString("PerfilAtivo", "E");
+
+        solicitacaoEntregaServiceMock
+            .Setup(service => service.AcceptDeliveryRequest(20, 7))
+            .Throws(new KeyNotFoundException("Solicitação não encontrada."));
+
+        // Act
+        var resultado = controller.AceitarSolicitacao(20);
+
+        // Assert
+        Assert.IsInstanceOfType<NotFoundResult>(resultado);
+    }
+
+    [TestMethod]
+    public void AceitarSolicitacao_QuandoSolicitacaoNaoEstaDisponivel_DeveRetornarConflict()
+    {
+        // Arrange
+        sessao.SetInt32("IdPessoa", 7);
+        sessao.SetString("PerfilAtivo", "E");
+
+        solicitacaoEntregaServiceMock
+            .Setup(service => service.AcceptDeliveryRequest(20, 7))
+            .Throws(new InvalidOperationException(
+                "Esta solicitação não está mais disponível."));
+
+        // Act
+        var resultado = controller.AceitarSolicitacao(20);
+
+        // Assert
+        var conflict = Assert.IsInstanceOfType<ObjectResult>(resultado);
+        Assert.AreEqual(409, conflict.StatusCode);
     }
 
     // =========================================================
@@ -946,5 +1181,33 @@ public class EntregadorControllerTests
                     resultado.ErrorMessage ?? "Campo inválido.");
             }
         }
+    }
+
+    private sealed class SessaoDeTeste : ISession
+    {
+        private readonly Dictionary<string, byte[]> valores = new();
+
+        public bool IsAvailable => true;
+        public string Id => "sessao-de-teste";
+        public IEnumerable<string> Keys => valores.Keys;
+
+        public void Clear() => valores.Clear();
+
+        public Task CommitAsync(
+            CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task LoadAsync(
+            CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public void Remove(string key) => valores.Remove(key);
+
+        public void Set(string key, byte[] value) => valores[key] = value;
+
+        public bool TryGetValue(
+            string key,
+            [NotNullWhen(true)] out byte[]? value)
+            => valores.TryGetValue(key, out value);
     }
 }
