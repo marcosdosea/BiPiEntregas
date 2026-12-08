@@ -158,6 +158,7 @@ namespace Service
         public IEnumerable<Pessoa> GetAll(string status)
         {
             return _context.Pessoas
+                .Include(p => p.PessoaPerfis)
                 .AsNoTracking()
                 .Where(p => p.Status == status)
                 .ToList();

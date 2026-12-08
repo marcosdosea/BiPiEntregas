@@ -261,9 +261,19 @@ namespace BipiEntregasWeb.Controllers
 
             HttpContext.Session.Clear();
 
-            HttpContext.Session.SetInt32("IdPessoa", checked((int)pessoa.Id));
+            var possuiPerfilEntregadorAtivo =
+            pessoa.PessoaPerfis.Any(perfil =>
+            perfil.Papel == "E" &&
+            perfil.Status == "A");
+
+            var perfilAtivo =
+                possuiPerfilEntregadorAtivo
+                    ? "E"
+                    : pessoa.Papel;
+
+            HttpContext.Session.SetInt32("IdPessoa", (int)pessoa.Id);
             HttpContext.Session.SetString("NomePessoa", pessoa.Nome);
-            HttpContext.Session.SetString("PerfilAtivo", pessoa.Papel);
+            HttpContext.Session.SetString("PerfilAtivo", perfilAtivo);
 
             return RedirectToAction("Index", "Home");
         }
