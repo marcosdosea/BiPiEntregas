@@ -1,120 +1,173 @@
 @model BipiEntregasWeb.Models.SolicitanteViewModel
 
 @{
-    ViewData["Title"] = "Cadastrar Solicitante";
+    ViewData["Title"] = "Cadastrar Endereço";
+    ViewData["AuthPage"] = true;
 }
 
-<h1>Cadastrar Solicitante</h1>
+<div class="bipi-auth bipi-register">
+    <div class="bipi-auth-card bipi-register-card bipi-address-card">
 
-<h4>Dados do Solicitante</h4>
-<hr />
+        <header class="bipi-register-header">
+            <div class="bipi-register-top">
+                <a asp-controller="Pessoa"
+                   asp-action="Create"
+                   class="bipi-back-button"
+                   aria-label="Voltar">
+                    &#8249;
+                </a>
 
-<div class="row">
-    <div class="col-md-4">
-        <form asp-action="Create" method="post">
+                <span class="bipi-register-step">CADASTRO</span>
+            </div>
+
+            <h1>Cadastrar Endereço</h1>
+        </header>
+
+        <form asp-controller="Solicitante"
+              asp-action="Create"
+              method="post"
+              class="bipi-register-form">
+
             @Html.AntiForgeryToken()
 
             <div asp-validation-summary="ModelOnly"
-                 class="text-danger"></div>
+                 class="bipi-validation"
+                 role="alert"></div>
 
-            <div class="form-group">
-                <label asp-for="Nome" class="control-label"></label>
-                <input asp-for="Nome" class="form-control" />
+            @* Campos necessários para o cadastro atual *@
+
+            <h2 class="bipi-address-section-title">
+                DADOS PESSOAIS
+            </h2>
+
+            <div class="bipi-field">
+                <label asp-for="Nome">NOME E SOBRENOME</label>
+                <input asp-for="Nome"
+                       placeholder="Seu nome completo"
+                       autocomplete="name" />
                 <span asp-validation-for="Nome"
                       class="text-danger"></span>
             </div>
 
-            <div class="form-group">
-                <label asp-for="Cpf" class="control-label"></label>
-                <input asp-for="Cpf" class="form-control" />
+            <div class="bipi-field">
+                <label asp-for="Cpf">CPF</label>
+                <input asp-for="Cpf"
+                       inputmode="numeric"
+                       maxlength="11"
+                       placeholder="00000000000" />
                 <span asp-validation-for="Cpf"
                       class="text-danger"></span>
             </div>
 
-            <div class="form-group">
-                <label asp-for="Email" class="control-label"></label>
-                <input asp-for="Email" class="form-control" />
+            <div class="bipi-field">
+                <label asp-for="Email">EMAIL</label>
+                <input asp-for="Email"
+                       type="email"
+                       placeholder="seu@email.com"
+                       autocomplete="email" />
                 <span asp-validation-for="Email"
                       class="text-danger"></span>
             </div>
 
-            <div class="form-group">
-                <label asp-for="Telefone" class="control-label"></label>
-                <input asp-for="Telefone" class="form-control" />
+            <div class="bipi-field">
+                <label asp-for="Telefone">TELEFONE</label>
+                <input asp-for="Telefone"
+                       type="tel"
+                       inputmode="numeric"
+                       maxlength="11"
+                       placeholder="DDD + número" />
                 <span asp-validation-for="Telefone"
                       class="text-danger"></span>
             </div>
 
-            <div class="form-group">
-                <label asp-for="DataNascimento"
-                       class="control-label"></label>
-                <input asp-for="DataNascimento"
-                       type="date"
-                       class="form-control" />
+            <div class="bipi-field">
+                <label asp-for="DataNascimento">
+                    DATA DE NASCIMENTO
+                </label>
+                <input asp-for="DataNascimento" type="date" />
                 <span asp-validation-for="DataNascimento"
                       class="text-danger"></span>
             </div>
 
-            <div class="form-group">
-                <label asp-for="Cep" class="control-label"></label>
-                <input asp-for="Cep" class="form-control" />
+            <h2 class="bipi-address-section-title">
+                ENDEREÇO
+            </h2>
+
+            <div class="bipi-field">
+                <label asp-for="Cep">CEP</label>
+                <input asp-for="Cep"
+                       inputmode="numeric"
+                       maxlength="8"
+                       placeholder="00000000"
+                       autocomplete="postal-code" />
+
+                <p class="bipi-address-warning">
+                    Algumas localidades podem ter restrições
+                    de entrega. Verifique o CEP.
+                </p>
+
                 <span asp-validation-for="Cep"
                       class="text-danger"></span>
             </div>
 
-            <div class="form-group">
-                <label asp-for="Cidade" class="control-label"></label>
-                <input asp-for="Cidade" class="form-control" />
+            <div class="bipi-field">
+                <label asp-for="Cidade">CIDADE</label>
+                <input asp-for="Cidade"
+                       placeholder="Digite sua cidade"
+                       autocomplete="address-level2" />
                 <span asp-validation-for="Cidade"
                       class="text-danger"></span>
             </div>
 
-            <div class="form-group">
-                <label asp-for="Rua" class="control-label"></label>
-                <input asp-for="Rua" class="form-control" />
+            <div class="bipi-field">
+                <label asp-for="Rua">RUA/AVENIDA</label>
+                <input asp-for="Rua"
+                       placeholder="Nome da sua rua ou avenida"
+                       autocomplete="address-line1" />
                 <span asp-validation-for="Rua"
                       class="text-danger"></span>
             </div>
 
-            <div class="form-group">
-                <label asp-for="Numero" class="control-label"></label>
-                <input asp-for="Numero" class="form-control" />
+            <div class="bipi-field">
+                <label asp-for="Numero">NÚMERO</label>
+                <input asp-for="Numero"
+                       placeholder="Número" />
                 <span asp-validation-for="Numero"
                       class="text-danger"></span>
             </div>
 
-            <div class="form-group">
-                <label asp-for="Complemento"
-                       class="control-label"></label>
+            <div class="bipi-field">
+                <label asp-for="Complemento">
+                    COMPLEMENTO
+                </label>
                 <input asp-for="Complemento"
-                       class="form-control" />
+                       placeholder="Apto, bloco (opcional)"
+                       autocomplete="address-line2" />
                 <span asp-validation-for="Complemento"
                       class="text-danger"></span>
             </div>
 
-            
-            <div class="form-check mt-3">
-                <input asp-for="DesejaSerEntregador"
-                       class="form-check-input" />
-
-                <label asp-for="DesejaSerEntregador"
-                       class="form-check-label">
-                    Também quero ser entregador
+            <div class="bipi-address-extra">
+                <label class="bipi-address-checkbox">
+                    <input asp-for="DesejaSerEntregador"
+                           type="checkbox" />
+                    <span>Também quero ser entregador</span>
                 </label>
+
+                <p>
+                    Se selecionar esta opção, você será
+                    direcionado ao envio de documentação
+                    após concluir o cadastro.
+                </p>
             </div>
 
+            <button type="submit"
+                    class="bipi-btn-primary">
+                Finalizar Cadastro
+            </button>
 
-            <div class="form-group mt-3">
-                <input type="submit"
-                       value="Cadastrar Solicitante"
-                       class="btn btn-primary" />
-            </div>
         </form>
     </div>
-</div>
-
-<div class="mt-3">
-    <a asp-action="Index">Voltar à Lista</a>
 </div>
 
 @section Scripts {

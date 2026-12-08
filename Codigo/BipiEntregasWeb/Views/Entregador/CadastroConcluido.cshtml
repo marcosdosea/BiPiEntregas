@@ -1,28 +1,82 @@
 ﻿@{
-    ViewData["Title"] = "Cadastro enviado";
+    ViewData["Title"] = "Aguardando Aprovação";
+    ViewData["AuthPage"] = true;
 }
 
-<div class="container py-5 text-center">
-    <h1>Solicitação enviada com sucesso!</h1>
+<div class="bipi-auth bipi-approval-page">
+    <div class="bipi-auth-card bipi-approval-card">
 
-    <p>
-        Seus documentos foram recebidos e seu cadastro
-        de entregador está aguardando análise do administrador.
-    </p>
+        <header class="bipi-approval-brand">
+            <div class="bipi-logo">
+                <span class="bipi-logo-name">
+                    BiPi<span class="bipi-logo-pin">●</span>
+                </span>
+                <span class="bipi-logo-subtitle">
+                    ENTREGAS
+                </span>
+            </div>
+        </header>
 
-    <p>
-        Você poderá realizar entregas somente após
-        a aprovação do seu cadastro.
-    </p>
+        <section class="bipi-approval-content">
 
-    <p>
-        Enquanto isso, seu perfil de solicitante
-        continua ativo.
-    </p>
+            <div class="bipi-approval-clock" aria-hidden="true">
+                <svg width="40" height="40"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                </svg>
+            </div>
 
-    <a asp-controller="Home"
-       asp-action="Index"
-       class="btn btn-primary">
-        Voltar ao início
-    </a>
+            <h1>Aguardando<br />Aprovação</h1>
+
+            <p class="bipi-approval-description">
+                Seus documentos estão sendo analisados
+                pela nossa equipe. Você será informado
+                sobre o resultado da análise.
+            </p>
+
+            <div class="bipi-approval-steps">
+
+                <div class="bipi-approval-step completed">
+                    <span class="bipi-step-icon">✓</span>
+                    <span>Cadastro realizado</span>
+                </div>
+
+                <div class="bipi-approval-step completed">
+                    <span class="bipi-step-icon">✓</span>
+                    <span>Documentos enviados</span>
+                </div>
+
+                <div class="bipi-approval-step current">
+                    <span class="bipi-step-icon">●</span>
+                    <span>Em análise pela equipe BiPi</span>
+                </div>
+
+                <div class="bipi-approval-step pending">
+                    <span class="bipi-step-icon">●</span>
+                    <span>Aprovação e liberação</span>
+                </div>
+
+            </div>
+        </section>
+
+        <footer class="bipi-approval-footer">
+            <p>
+                Seu perfil de solicitante continua ativo
+                enquanto aguarda a aprovação.
+            </p>
+
+            <a asp-controller="Home"
+               asp-action="Index"
+               class="bipi-btn-primary bipi-approval-button">
+                Voltar ao início
+            </a>
+        </footer>
+
+    </div>
 </div>

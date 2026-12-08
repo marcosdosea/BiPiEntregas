@@ -1,80 +1,137 @@
 ﻿@model BipiEntregasWeb.Models.DocumentacaoEntregadorViewModel
 
 @{
-    ViewData["Title"] = "Documentação do Entregador";
+    ViewData["Title"] = "Envio de Documentos";
+    ViewData["AuthPage"] = true;
 }
 
-<h1>Envio de documentos</h1>
+<div class="bipi-auth bipi-documents-page">
 
-<p>
-    Seus dados pessoais e endereço já foram cadastrados.
-    Informe apenas os dados do entregador.
-</p>
+    <div class="bipi-documents-card">
 
-<hr />
+        <header class="bipi-documents-header">
 
-<div class="row">
-    <div class="col-md-6">
-        <form asp-controller="Entregador"
-              asp-action="ConcluirCadastro"
-              method="post"
-              enctype="multipart/form-data">
+            <div class="bipi-documents-top">
+                <a asp-controller="Solicitante"
+                   asp-action="Create"
+                   class="bipi-documents-back"
+                   aria-label="Voltar">
+                    &#8249;
+                </a>
 
-            @Html.AntiForgeryToken()
-
-            <div asp-validation-summary="ModelOnly"
-                 class="text-danger"></div>
-
-            <div class="mb-3">
-                <label asp-for="Cnh" class="form-label">CNH</label>
-                <input asp-for="Cnh" class="form-control" />
-                <span asp-validation-for="Cnh"
-                      class="text-danger"></span>
+                <div class="bipi-documents-brand">
+                    <strong>BiPi</strong>
+                    <span>Motorista</span>
+                </div>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Veiculo" class="form-label">Veículo</label>
-                <input asp-for="Veiculo" class="form-control" />
-                <span asp-validation-for="Veiculo"
-                      class="text-danger"></span>
-            </div>
+            <h1>Envio de<br />documento</h1>
 
-            <div class="mb-3">
-                <label asp-for="Placa" class="form-label">Placa</label>
-                <input asp-for="Placa" class="form-control" />
-                <span asp-validation-for="Placa"
-                      class="text-danger"></span>
-            </div>
+            <p>
+                Envie os documentos para validar
+                seu cadastro de entregador.
+            </p>
 
-            <div class="mb-3">
-                <label asp-for="DocumentoVeiculo" class="form-label">
-                    Documento do veículo
-                </label>
-                <input asp-for="DocumentoVeiculo"
-                       type="file"
-                       accept=".pdf,.jpg,.jpeg,.png"
-                       class="form-control" />
-                <span asp-validation-for="DocumentoVeiculo"
-                      class="text-danger"></span>
-                <small class="text-muted">
-                    PDF, JPG ou PNG. Máximo de 5 MB.
-                </small>
-            </div>
+        </header>
 
-            <div class="alert alert-info">
-                Seu cadastro de entregador ficará pendente de aprovação.
-                Seu perfil de solicitante continuará ativo.
-            </div>
+        <div class="bipi-documents-content">
 
-            <button type="submit" class="btn btn-primary">
-                Enviar documentação
-            </button>
-        </form>
+            <form asp-controller="Entregador"
+                  asp-action="ConcluirCadastro"
+                  method="post"
+                  enctype="multipart/form-data"
+                  class="bipi-documents-form">
+
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly"
+                     class="bipi-validation"
+                     role="alert">
+                </div>
+
+                <div class="bipi-field">
+                    <label asp-for="Cnh">CNH</label>
+
+                    <input asp-for="Cnh"
+                           placeholder="Número da CNH"
+                           maxlength="15" />
+
+                    <span asp-validation-for="Cnh"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="bipi-field">
+                    <label asp-for="Veiculo">
+                        VEÍCULO
+                    </label>
+
+                    <input asp-for="Veiculo"
+                           placeholder="Modelo do veículo"
+                           maxlength="20" />
+
+                    <span asp-validation-for="Veiculo"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="bipi-field">
+                    <label asp-for="Placa">
+                        PLACA
+                    </label>
+
+                    <input asp-for="Placa"
+                           placeholder="ABC1D23"
+                           maxlength="7" />
+
+                    <span asp-validation-for="Placa"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="bipi-field">
+                    <label asp-for="DocumentoVeiculo">
+                        DOCUMENTO DO VEÍCULO
+                    </label>
+
+                    <input asp-for="DocumentoVeiculo"
+                           type="file"
+                           accept=".pdf,.jpg,.jpeg,.png"
+                           class="bipi-document-upload" />
+
+                    <span asp-validation-for="DocumentoVeiculo"
+                          class="text-danger"></span>
+
+                    <small>
+                        PDF, JPG ou PNG. Máximo de 5 MB.
+                    </small>
+                </div>
+
+                <div class="bipi-documents-notice">
+                    <span class="bipi-notice-icon"
+                          aria-hidden="true">ⓘ</span>
+
+                    <p>
+                        Seus documentos serão analisados
+                        pela equipe BiPi. Você será
+                        informado sobre o resultado
+                        da validação.
+                    </p>
+                </div>
+
+                <button type="submit"
+                        class="bipi-btn-primary bipi-documents-submit">
+                    Enviar documentação
+                </button>
+
+            </form>
+
+        </div>
+
     </div>
+
 </div>
 
 @section Scripts {
     @{
-        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+        await Html.RenderPartialAsync(
+            "_ValidationScriptsPartial");
     }
 }

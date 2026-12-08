@@ -43,6 +43,8 @@ public partial class Pessoa
     public string? MotivoRejeicao { get; set; }
 
     public string Status { get; set; } = null!;
+    public string? SenhaHash { get; set; }
+
 
     /// <summary>
     /// SOLICITANTE = S

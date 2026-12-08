@@ -1,0 +1,174 @@
+﻿@{
+    ViewData["Title"] = "Adicionar Conta Bancária";
+    ViewData["AuthPage"] = true;
+}
+
+<div class="bipi-auth bipi-bank-page">
+
+    <div class="bipi-bank-card">
+
+        <!-- CABEÇALHO LARANJA -->
+        <header class="bipi-bank-header">
+
+            <div class="bipi-bank-top">
+
+                <a asp-controller="Entregador"
+                   asp-action="CadastroConcluido"
+                   class="bipi-bank-back"
+                   aria-label="Voltar">
+                    &#8249;
+                </a>
+
+                <div class="bipi-bank-brand">
+                    <strong>BIPI</strong>
+                    <span>Motorista</span>
+                </div>
+
+            </div>
+
+            <h1>
+                Adicionar conta<br />
+                bancária
+            </h1>
+
+            <p>
+                Informe onde você quer receber seus pagamentos
+            </p>
+
+        </header>
+
+        <!-- CONTEÚDO -->
+        <main class="bipi-bank-content">
+
+            <!-- Formulário visual: ainda sem persistência -->
+            <div class="bipi-bank-form">
+
+                <!-- BANCO -->
+                <div class="bipi-field">
+
+                    <label for="banco">BANCO</label>
+
+                    <div class="bipi-bank-search">
+
+                        <svg width="17"
+                             height="17"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m20 20-4-4" />
+                        </svg>
+
+                        <input id="banco"
+                               name="banco"
+                               type="text"
+                               placeholder="Buscar banco"
+                               autocomplete="off" />
+
+                    </div>
+                </div>
+
+                <!-- TIPO DE CONTA -->
+                <fieldset class="bipi-bank-account-type">
+
+                    <legend>TIPO DE CONTA</legend>
+
+                    <label>
+                        <input type="radio"
+                               name="tipoConta"
+                               value="corrente" />
+                        Conta corrente
+                    </label>
+
+                    <label>
+                        <input type="radio"
+                               name="tipoConta"
+                               value="poupanca" />
+                        Conta poupança
+                    </label>
+
+                </fieldset>
+
+                <!-- AGÊNCIA -->
+                <div class="bipi-field">
+
+                    <label for="agencia">AGÊNCIA</label>
+
+                    <input id="agencia"
+                           name="agencia"
+                           type="text"
+                           inputmode="numeric"
+                           maxlength="6"
+                           placeholder="0000" />
+
+                </div>
+
+                <!-- CONTA -->
+                <div class="bipi-field">
+
+                    <label for="conta">CONTA</label>
+
+                    <input id="conta"
+                           name="conta"
+                           type="text"
+                           placeholder="00000-0" />
+
+                </div>
+
+                <!-- NOME DO TITULAR -->
+                <div class="bipi-field">
+
+                    <label for="titular">
+                        NOME DO TITULAR
+                    </label>
+
+                    <input id="titular"
+                           name="titular"
+                           type="text"
+                           maxlength="100"
+                           placeholder="Nome completo"
+                           autocomplete="name" />
+
+                </div>
+
+                <!-- CPF DO TITULAR -->
+                <div class="bipi-field">
+
+                    <label for="cpfTitular">
+                        CPF DO TITULAR
+                    </label>
+
+                    <input id="cpfTitular"
+                           name="cpfTitular"
+                           type="text"
+                           inputmode="numeric"
+                           maxlength="14"
+                           placeholder="000.000.000-00" />
+
+                </div>
+
+                <!-- AVISO -->
+                <p class="bipi-bank-notice">
+                    Esta é uma prévia visual.
+                    Os dados bancários ainda não são
+                    enviados ou armazenados.
+                </p>
+
+                <!-- BOTÃO -->
+                <button type="button"
+                        class="bipi-bank-submit"
+                        disabled>
+                    Finalizar
+                </button>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
