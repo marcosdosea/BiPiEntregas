@@ -42,5 +42,9 @@ namespace Core.Service
             uint idSolicitacao,
             uint idPessoa,
             string perfil);
+
+        // Cancelar com estorno: cancela a solicitação e estorna os pagamentos dela
+        int CancelWithRefund(uint id);
+        IEnumerable<Pagamento> GetRefundablePayments(uint id);
     }
 }

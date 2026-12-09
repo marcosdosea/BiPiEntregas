@@ -15,6 +15,11 @@ namespace Service
         private const string STATUS_PENDENTE = "PENDENTE";
         private const string STATUS_CANCELADA = "CANCELADA";
 
+        // Status do pagamento (enum da coluna status da tabela pagamento)
+        private const string PAGAMENTO_PENDENTE = "P";
+        private const string PAGAMENTO_APROVADO = "A";
+        private const string PAGAMENTO_ESTORNADO = "E";
+
         // Valores provisórios do frete.
         private const decimal TAXA_BASE_FRETE = 10.00m;
         private const decimal VALOR_POR_KG = 2.50m;
@@ -328,6 +333,57 @@ namespace Service
         {
             throw new NotImplementedException(
                 "Registro de problema ainda não disponível: falta a coluna no banco de dados.");
+        }
+
+        // Cancelar a solicitação e estornar os pagamentos dela (CSU04 - A1 EstornarPagamento)
+        // Só é possível cancelar solicitações aguardando entregador.
+        // Pagamentos pendentes ou aprovados passam para Estornado (E) com a data do estorno.
+        // Pagamentos recusados ou já estornados não são alterados.
+        // Retorna a quantidade de pagamentos estornados.
+        public int CancelWithRefund(uint id)
+        {
+            var solicitacaoEntrega = _context.Solicitacaoentregas.Find(id);
+
+            if (solicitacaoEntrega is null)
+            {
+                throw new KeyNotFoundException("Solicitação não encontrada.");
+            }
+
+            if (solicitacaoEntrega.Status != STATUS_PENDENTE)
+            {
+                throw new InvalidOperationException(
+                    "Só é possível cancelar solicitações aguardando entregador.");
+            }
+
+            var pagamentos = _context.Pagamentos
+                .Where(p => p.IdSolicitacaoEntrega == id
+                    && (p.Status == PAGAMENTO_PENDENTE || p.Status == PAGAMENTO_APROVADO))
+                .ToList();
+
+            var dataEstorno = DateTime.Now;
+
+            foreach (var pagamento in pagamentos)
+            {
+                pagamento.Status = PAGAMENTO_ESTORNADO;
+                pagamento.DataEstorno = dataEstorno;
+            }
+
+            solicitacaoEntrega.Status = STATUS_CANCELADA;
+
+            // Um único SaveChanges: a solicitação e os estornos são gravados juntos.
+            _context.SaveChanges();
+
+            return pagamentos.Count;
+        }
+
+        // Listar os pagamentos da solicitação que serão estornados se ela for cancelada
+        public IEnumerable<Pagamento> GetRefundablePayments(uint id)
+        {
+            return _context.Pagamentos
+                .AsNoTracking()
+                .Where(p => p.IdSolicitacaoEntrega == id
+                    && (p.Status == PAGAMENTO_PENDENTE || p.Status == PAGAMENTO_APROVADO))
+                .ToList();
         }
     }
 }

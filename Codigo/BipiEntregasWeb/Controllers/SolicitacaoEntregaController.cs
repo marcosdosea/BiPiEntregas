@@ -292,5 +292,69 @@ namespace BipiEntregasWeb.Controllers
                 "~/Views/AcompanharEntrega/AcompanharDetalhes.cshtml",
                 model);
         }
+
+        // GET: SolicitacaoEntregaController/Cancelar/5
+        // Cancelar com estorno: mostra a solicitação e quanto será estornado.
+        public ActionResult Cancelar(uint id)
+        {
+            var solicitacaoEntrega = _solicitacaoEntregaService.Get(id);
+
+            if (solicitacaoEntrega == null)
+            {
+                return NotFound();
+            }
+
+            return View(MontarCancelarViewModel(solicitacaoEntrega));
+        }
+
+        // POST: SolicitacaoEntregaController/Cancelar/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Cancelar(uint id, IFormCollection collection)
+        {
+            var solicitacaoEntrega = _solicitacaoEntregaService.Get(id);
+
+            if (solicitacaoEntrega == null)
+            {
+                return NotFound();
+            }
+
+            try
+            {
+                var quantidadeEstornada = _solicitacaoEntregaService.CancelWithRefund(id);
+
+                TempData["Sucesso"] = quantidadeEstornada > 0
+                    ? $"Solicitação BIP-{id} cancelada. {quantidadeEstornada} pagamento(s) estornado(s)."
+                    : $"Solicitação BIP-{id} cancelada. Não havia pagamentos para estornar.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+
+                return View(MontarCancelarViewModel(solicitacaoEntrega));
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Monta os dados da tela de cancelamento com o resumo do estorno.
+        private CancelarSolicitacaoViewModel MontarCancelarViewModel(
+            Solicitacaoentrega solicitacaoEntrega)
+        {
+            var pagamentos = _solicitacaoEntregaService
+                .GetRefundablePayments(solicitacaoEntrega.Id)
+                .ToList();
+
+            return new CancelarSolicitacaoViewModel
+            {
+                Solicitacao = _mapper.Map<SolicitacaoEntregaViewModel>(solicitacaoEntrega),
+                QuantidadePagamentosEstorno = pagamentos.Count,
+                ValorEstorno = pagamentos.Sum(p => p.Valor)
+            };
+        }
     }
 }
