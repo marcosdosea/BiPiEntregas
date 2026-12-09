@@ -1,0 +1,15 @@
+@{
+    ViewData["Title"] = "Área do solicitante";
+}
+
+<h1>Área do solicitante</h1>
+<p>Olá, @User.Identity?.Name.</p>
+<a asp-controller="SolicitacaoEntrega" asp-action="Acompanhar" class="btn btn-outline-primary">Acompanhar entregas</a>
+@if (User.IsInRole("Entregador"))
+{
+    <a asp-controller="Entregador" asp-action="SolicitacoesDisponiveis" class="btn btn-link">Solicitações disponíveis</a>
+}
+else
+{
+    <a asp-controller="Entregador" asp-action="ConcluirCadastro" class="btn btn-link">Solicitar perfil de entregador</a>
+}

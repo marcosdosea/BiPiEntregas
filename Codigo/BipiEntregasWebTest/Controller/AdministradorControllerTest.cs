@@ -32,6 +32,27 @@ public class AdministradorControllerTests
     }
 
     [TestMethod]
+    public void Arquivo_QuandoExiste_DeveForcarDownload()
+    {
+        pessoaServiceMock.Setup(s => s.ObterArquivo(42, "veiculo")).Returns("%PDF-"u8.ToArray());
+        var arquivo = Assert.IsInstanceOfType<FileContentResult>(controller.Arquivo(42, "veiculo"));
+        Assert.AreEqual("application/octet-stream", arquivo.ContentType);
+        Assert.AreEqual("documento-42.pdf", arquivo.FileDownloadName);
+        Assert.AreEqual("nosniff", controller.Response.Headers["X-Content-Type-Options"].ToString());
+        Assert.IsInstanceOfType<NotFoundResult>(controller.Arquivo(42, "residencia"));
+    }
+
+    [TestMethod]
+    public void AlterarStatus_ExibeBloqueioDoUltimoAdministrador()
+    {
+        pessoaServiceMock.Setup(s => s.AlterarStatus(42, false)).Returns(AlteracaoStatusPessoa.UltimoAdministrador);
+        var resultado = Assert.IsInstanceOfType<RedirectToActionResult>(controller.AlterarStatus(42, false));
+        Assert.AreEqual(nameof(AdministradorController.Pessoas), resultado.ActionName);
+        Assert.AreEqual("O último administrador ativo não pode ser desativado.", controller.TempData["Erro"]);
+        Assert.IsInstanceOfType<BadRequestResult>(controller.AlterarStatus(42, null));
+    }
+
+    [TestMethod]
     public void CadastrosPendentes_QuandoHaCadastros_DeveExibirLista()
     {
         // Arrange
@@ -154,7 +175,7 @@ public class AdministradorControllerTests
             Times.Never);
     }
 
-    private static void VerificarRedirecionamento(ActionResult resultado)
+    private static void VerificarRedirecionamento(IActionResult resultado)
     {
         var redirect =
             Assert.IsInstanceOfType<RedirectToActionResult>(resultado);

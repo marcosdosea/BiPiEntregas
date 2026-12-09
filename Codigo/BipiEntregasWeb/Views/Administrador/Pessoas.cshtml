@@ -1,0 +1,73 @@
+@model BipiEntregasWeb.Models.PessoasAdministrativasViewModel
+@functions {
+    private static string Papel(string papel) => papel switch
+    {
+        "A" => "Administrador", "E" => "Entregador", "S" => "Solicitante", _ => papel
+    };
+
+    private static string Status(string status) => status switch
+    {
+        "A" => "Ativo", "I" => "Inativo", "P" => "Pendente", _ => status
+    };
+}
+@{
+    ViewData["Title"] = "Pessoas";
+    ViewData["AuthPage"] = true;
+}
+<div class="bipi-admin-page">
+    <div class="bipi-admin-app">
+        <partial name="_CabecalhoAdministrativo" />
+        <main class="bipi-admin-content">
+            <h1>Pessoas</h1>
+            @if (TempData["Sucesso"] is string sucesso)
+            {
+                <p class="alert alert-success" role="status">@sucesso</p>
+            }
+            @if (TempData["Erro"] is string erro)
+            {
+                <p class="alert alert-danger" role="alert">@erro</p>
+            }
+            <form asp-action="Pessoas" method="get" class="d-grid gap-2 mb-4">
+                <label for="busca">Nome, CPF ou e-mail</label>
+                <input id="busca" name="busca" value="@Model.Busca" class="form-control" />
+                <label for="papel">Papel</label>
+                <select id="papel" name="papel" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="A" selected="@(Model.Papel == "A")">Administrador</option>
+                    <option value="E" selected="@(Model.Papel == "E")">Entregador</option>
+                    <option value="S" selected="@(Model.Papel == "S")">Solicitante</option>
+                </select>
+                <label for="status">Status da conta</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="todos">Todos</option>
+                    <option value="A" selected="@(Model.Status == "A")">Ativo</option>
+                    <option value="I" selected="@(Model.Status == "I")">Inativo</option>
+                    <option value="P" selected="@(Model.Status == "P")">Pendente</option>
+                </select>
+                <button type="submit" class="btn btn-primary">Buscar</button>
+            </form>
+            @if (Model.Pessoas.Count == 0)
+            {
+                <p>Nenhuma pessoa encontrada.</p>
+            }
+            @foreach (var pessoa in Model.Pessoas)
+            {
+                <article class="card mb-3">
+                    <div class="card-body">
+                        <h2 class="h5">@pessoa.Nome</h2>
+                        <p class="mb-2">@pessoa.Email · CPF @pessoa.Cpf</p>
+                        <p class="mb-2">Conta: @Status(pessoa.Status)</p>
+                        @foreach (var perfil in pessoa.Perfis)
+                        {
+                            <span class="badge text-bg-secondary">@Papel(perfil.Papel) · @Status(perfil.Status)</span>
+                        }
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <a asp-action="Documentos" asp-route-id="@pessoa.Id" class="btn btn-outline-primary">Documentos</a>
+                            <a asp-action="AlterarStatus" asp-route-id="@pessoa.Id" class="btn btn-outline-secondary">@(pessoa.Status == "A" ? "Desativar" : "Ativar")</a>
+                        </div>
+                    </div>
+                </article>
+            }
+        </main>
+    </div>
+</div>

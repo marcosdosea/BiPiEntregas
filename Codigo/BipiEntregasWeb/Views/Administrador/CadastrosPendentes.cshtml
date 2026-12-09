@@ -1,89 +1,251 @@
-﻿@model IReadOnlyList<BipiEntregasWeb.Models.CadastrosPendentesViewModel>
+﻿@model IEnumerable<BipiEntregasWeb.Models.CadastrosPendentesViewModel>
 
 @{
     ViewData["Title"] = "Cadastros Pendentes";
+    ViewData["AuthPage"] = true;
+
+    var cadastros = Model.ToList();
 }
 
-<h1>Cadastros Pendentes</h1>
+<div class="bipi-admin-page">
+    <div class="bipi-admin-app">
 
-@if (TempData["Sucesso"] is string sucesso)
-{
-    <div class="alert alert-success">@sucesso</div>
-}
+        <header class="bipi-admin-header">
+            <a asp-controller="Administrador"
+               asp-action="Index"
+               class="bipi-pending-back"
+               aria-label="Voltar ao painel">
+                &#8592;
+            </a>
 
-@if (TempData["Erro"] is string erro)
-{
-    <div class="alert alert-danger">@erro</div>
-}
+            <div class="bipi-admin-logo">
+                BiPi<span>●</span>
+            </div>
 
-@if (Model.Count == 0)
-{
-    <p>Não há cadastros pendentes.</p>
-}
-else
-{
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Nome</th>
-                <th>CPF</th>
-                <th>E-mail</th>
-                <th>Veículo</th>
-                <th>Placa</th>
-                <th>CNH</th>
-                <th>Documento do veículo</th>
-                <th>Ações</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var cadastro in Model)
+            <div class="bipi-admin-avatar">
+                AD
+            </div>
+        </header>
+
+        <main class="bipi-admin-content bipi-pending-content">
+
+            <section class="bipi-pending-heading">
+                <h1>Cadastros Pendentes</h1>
+                <p>
+                    Lista de entregadores aguardando
+                    sua validação.
+                </p>
+            </section>
+
+            @if (TempData["Sucesso"] is string sucesso)
             {
-                <tr>
-                    <td>@cadastro.Nome</td>
-                    <td>@cadastro.Cpf</td>
-                    <td>@cadastro.Email</td>
-                    <td>@cadastro.Veiculo</td>
-                    <td>@cadastro.Placa</td>
-                    <td>@cadastro.Cnh</td>
-                    <td>
-                        @(cadastro.PossuiDocumentoVeiculo
-                            ? "Enviado"
-                            : "Não enviado")
-                    </td>
-                    <td>
-                        <form asp-action="Aprovar" method="post" class="mb-2">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden"
-                                   name="id"
-                                   value="@cadastro.Id" />
-                            <button type="submit" class="btn btn-success">
-                                Aprovar
-                            </button>
-                        </form>
-
-                        <form asp-action="Rejeitar" method="post">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden"
-                                   name="id"
-                                   value="@cadastro.Id" />
-
-                            <label for="motivo-@cadastro.Id">
-                                Motivo da rejeição
-                            </label>
-                            <textarea id="motivo-@cadastro.Id"
-                                      name="Motivo"
-                                      maxlength="500"
-                                      required
-                                      class="form-control"></textarea>
-
-                            <button type="submit"
-                                    class="btn btn-danger mt-2">
-                                Rejeitar
-                            </button>
-                        </form>
-                    </td>
-                </tr>
+                <div class="bipi-pending-alert success"
+                     role="status">
+                    @sucesso
+                </div>
             }
-        </tbody>
-    </table>
+
+            @if (TempData["Erro"] is string erro)
+            {
+                <div class="bipi-pending-alert error"
+                     role="alert">
+                    @erro
+                </div>
+            }
+
+            <section class="bipi-pending-list"
+                     aria-label="Entregadores pendentes">
+
+                @if (cadastros.Count == 0)
+                {
+                    <div class="bipi-pending-empty">
+                        <div class="bipi-pending-empty-icon">
+                            &#10003;
+                        </div>
+
+                        <h2>Nenhum cadastro pendente</h2>
+
+                        <p>
+                            No momento, não existem
+                            solicitações de entregadores
+                            aguardando aprovação.
+                        </p>
+
+                        <a asp-controller="Administrador"
+                           asp-action="Index">
+                            Voltar ao painel
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var pessoa in cadastros)
+                    {
+                        var iniciais = string.Concat(
+                            pessoa.Nome
+                                .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                                .Take(2)
+                                .Select(parte => char.ToUpperInvariant(parte[0]))
+                        );
+
+                        <article class="bipi-pending-card">
+
+                            <div class="bipi-pending-person">
+
+                                <div class="bipi-pending-avatar"
+                                     aria-hidden="true">
+                                    @iniciais
+                                </div>
+
+                                <div class="bipi-pending-info">
+                                    <h2>@pessoa.Nome</h2>
+                                    <p>@pessoa.Email</p>
+
+                                    <span class="bipi-pending-type">
+                                        Entregador
+                                    </span>
+                                </div>
+
+                            </div>
+
+                            <div class="bipi-pending-details">
+
+                                @if (!string.IsNullOrWhiteSpace(pessoa.Veiculo))
+                                {
+                                    <p>
+                                        <strong>Veículo:</strong>
+                                        @pessoa.Veiculo
+                                    </p>
+                                }
+
+                                @if (!string.IsNullOrWhiteSpace(pessoa.Placa))
+                                {
+                                    <p>
+                                        <strong>Placa:</strong>
+                                        @pessoa.Placa
+                                    </p>
+                                }
+
+                                <p>
+                                    <strong>Documento do veículo:</strong>
+                                    @(pessoa.PossuiDocumentoVeiculo
+                                        ? "Enviado"
+                                        : "Não enviado")
+                                    <a asp-action="Documentos" asp-route-id="@pessoa.Id">Consultar documentos</a>
+                                </p>
+
+                            </div>
+
+                            <div class="bipi-pending-actions">
+
+                                <form asp-controller="Administrador"
+                                      asp-action="Aprovar"
+                                      method="post"
+                                      class="bipi-pending-action-form">
+
+                                    @Html.AntiForgeryToken()
+
+                                    <input type="hidden"
+                                           name="id"
+                                           value="@pessoa.Id" />
+
+                                    <button type="submit"
+                                            class="bipi-pending-approve"
+                                            onclick="return confirm('Confirma a aprovação deste entregador?');">
+                                        &#10003; Aprovar
+                                    </button>
+                                </form>
+
+                                <button type="button"
+                                        class="bipi-pending-reject"
+                                        onclick="alternarRejeicao('@pessoa.Id')">
+                                    &#10005; Rejeitar
+                                </button>
+
+                            </div>
+
+                            <form asp-controller="Administrador"
+                                  asp-action="Rejeitar"
+                                  method="post"
+                                  id="rejeicao-@pessoa.Id"
+                                  class="bipi-pending-rejection-form"
+                                  hidden>
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="id"
+                                       value="@pessoa.Id" />
+
+                                <label for="motivo-@pessoa.Id">
+                                    Motivo da rejeição
+                                </label>
+
+                                <textarea id="motivo-@pessoa.Id"
+                                          name="Motivo"
+                                          placeholder="Explique o motivo da rejeição..."
+                                          maxlength="500"
+                                          rows="3"
+                                          required></textarea>
+
+                                <div class="bipi-pending-rejection-actions">
+                                    <button type="button"
+                                            onclick="alternarRejeicao('@pessoa.Id')">
+                                        Cancelar
+                                    </button>
+
+                                    <button type="submit">
+                                        Confirmar rejeição
+                                    </button>
+                                </div>
+
+                            </form>
+
+                        </article>
+                    }
+                }
+
+            </section>
+
+            @if (cadastros.Count > 0)
+            {
+                <p class="bipi-pending-count">
+                    Mostrando @cadastros.Count
+                    cadastro(s) pendente(s)
+                </p>
+            }
+
+        </main>
+
+        <nav class="bipi-admin-bottom-nav"
+             aria-label="Navegação administrativa">
+
+            <a asp-controller="Administrador"
+               asp-action="Index">
+                Início
+            </a>
+
+            <span class="bipi-admin-nav-active">
+                Pendentes
+            </span>
+
+        </nav>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function alternarRejeicao(id) {
+            const formulario = document.getElementById(
+                "rejeicao-" + id
+            );
+
+            if (!formulario) {
+                return;
+            }
+
+            formulario.hidden = !formulario.hidden;
+        }
+    </script>
 }

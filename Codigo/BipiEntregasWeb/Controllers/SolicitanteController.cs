@@ -7,7 +7,7 @@ using Core;
 using Core.Service;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 namespace BipiEntregasWeb.Controllers
 {
@@ -25,6 +25,7 @@ namespace BipiEntregasWeb.Controllers
         }
 
         // GET: Solicitante/Index
+        [Authorize(Policy = "Administrador")]
         public ActionResult Index()
         {
             var solicitantes = _pessoaService.GetAll()
@@ -38,6 +39,7 @@ namespace BipiEntregasWeb.Controllers
         }
 
         // GET: Solicitante/Details/5
+        [Authorize(Policy = "Administrador")]
         public ActionResult Details(uint id)
         {
             var pessoa = _pessoaService.Get(id);
@@ -53,83 +55,30 @@ namespace BipiEntregasWeb.Controllers
             return View(solicitanteViewModel);
         }
 
-        // GET: Solicitante/Create
-        public ActionResult Create()
+        [Authorize(Roles = "Solicitante")]
+        [HttpGet]
+        public IActionResult Inicio()
         {
-            return View(new SolicitanteViewModel());
+            return View();
         }
 
-        // POST: Solicitante/Create
+        [AllowAnonymous]
+        [HttpGet]
+        public IActionResult Create()
+        {
+            return RedirectToAction("Endereco", "Pessoa");
+        }
+
+        [AllowAnonymous]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Create(
-            SolicitanteViewModel solicitanteViewModel)
+        public IActionResult Create(SolicitanteViewModel solicitanteViewModel)
         {
-            if (solicitanteViewModel.DataNascimento == default ||
-                solicitanteViewModel.DataNascimento.Date > DateTime.Today)
-            {
-                ModelState.AddModelError(
-                    nameof(solicitanteViewModel.DataNascimento),
-                    "Informe uma data de nascimento válida.");
-            }
-
-            // O status é definido pelo sistema.
-            ModelState.Remove(nameof(SolicitanteViewModel.Status));
-
-            if (!ModelState.IsValid)
-            {
-                return View(solicitanteViewModel);
-            }
-
-            var pessoa = new Pessoa
-            {
-                Nome = solicitanteViewModel.Nome,
-                Cpf = solicitanteViewModel.Cpf,
-                Email = solicitanteViewModel.Email,
-                Telefone = solicitanteViewModel.Telefone,
-                DataNascimento = solicitanteViewModel.DataNascimento,
-
-                Cep = solicitanteViewModel.Cep,
-                Cidade = solicitanteViewModel.Cidade,
-                Rua = solicitanteViewModel.Rua,
-                Numero = solicitanteViewModel.Numero,
-                Complemento = solicitanteViewModel.Complemento,
-
-                Papel = "S",
-                Status = "A"
-            };
-
-            try
-            {
-                // Cria uma única pessoa com perfil de solicitante.
-                uint idPessoa = _pessoaService.Create(pessoa);
-
-                if (solicitanteViewModel.DesejaSerEntregador)
-                {
-                    // Guarda o ID para a etapa de documentação.
-                    HttpContext.Session.SetString(
-                        "CadastroEntregadorPessoaId",
-                        idPessoa.ToString());
-
-                    return RedirectToAction(
-                        "ConcluirCadastro",
-                        "Entregador");
-                }
-
-                return RedirectToAction(nameof(Index));
-            }
-            catch (DbUpdateException)
-            {
-                ModelState.AddModelError(
-                    string.Empty,
-                    "Não foi possível realizar o cadastro. " +
-                    "Verifique se CPF ou e-mail já estão cadastrados.");
-
-                return View(solicitanteViewModel);
-            }
+            return RedirectToAction("Endereco", "Pessoa");
         }
 
         // GET: Solicitante/Edit/5
+        [Authorize(Policy = "Administrador")]
         public ActionResult Edit(uint id)
         {
             var pessoa = _pessoaService.Get(id);
@@ -148,6 +97,7 @@ namespace BipiEntregasWeb.Controllers
         // POST: Solicitante/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Policy = "Administrador")]
         public ActionResult Edit(
             uint id,
             SolicitanteViewModel solicitanteViewModel)
@@ -187,6 +137,7 @@ namespace BipiEntregasWeb.Controllers
         }
 
         // GET: Solicitante/Delete/5
+        [Authorize(Policy = "Administrador")]
         public ActionResult Delete(uint id)
         {
             var pessoa = _pessoaService.Get(id);
@@ -206,6 +157,7 @@ namespace BipiEntregasWeb.Controllers
         // POST: Solicitante/Delete/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Policy = "Administrador")]
         public ActionResult Delete(uint id, IFormCollection collection)
         {
             var pessoa = _pessoaService.Get(id);
@@ -216,7 +168,14 @@ namespace BipiEntregasWeb.Controllers
             }
 
             // Desativação lógica do solicitante.
-            _pessoaService.Delete(id);
+            try
+            {
+                _pessoaService.Delete(id);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ex.Message);
+            }
 
             return RedirectToAction(nameof(Index));
         }

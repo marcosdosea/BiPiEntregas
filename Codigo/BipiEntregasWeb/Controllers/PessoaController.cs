@@ -1,21 +1,25 @@
-﻿using AutoMapper;
+﻿
+using AutoMapper;
 using BipiEntregasWeb.Models;
-using Core;
 using Core.Service;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Claims;
+using System.Threading.Tasks;
+using Core;
+using System.Text.Json;
 
 namespace BipiEntregasWeb.Controllers
 {
     public class PessoaController : Controller
     {
-
-        // Controller utiliza os métodos do PessoaService para consultar,
-        // cadastrar, editar e desativar pessoas de qualquer perfil
-        // (S = Solicitante, E = Entregador, A = Administrador)
-        // e para realizar o login do usuário.
-
         private readonly IPessoaService _pessoaService;
         private readonly IMapper _mapper;
 
@@ -27,13 +31,15 @@ namespace BipiEntregasWeb.Controllers
             _mapper = mapper;
         }
 
+        // ============================================
+        // LISTAGEM DE PESSOAS - ADMINISTRADOR
+        // ============================================
 
-
-        // GET: PessoaController
-        public ActionResult Index()
+        [HttpGet]
+        [Authorize(Policy = "Administrador")]
+        public IActionResult Index()
         {
-            var pessoas = _pessoaService.GetAll()
-                .ToList();
+            var pessoas = _pessoaService.GetAll().ToList();
 
             var pessoasViewModel =
                 _mapper.Map<List<PessoaViewModel>>(pessoas);
@@ -41,8 +47,13 @@ namespace BipiEntregasWeb.Controllers
             return View(pessoasViewModel);
         }
 
-        // GET: PessoaController/Details/5
-        public ActionResult Details(uint id)
+        // ============================================
+        // DETALHES DE PESSOA - ADMINISTRADOR
+        // ============================================
+
+        [HttpGet]
+        [Authorize(Policy = "Administrador")]
+        public IActionResult Details(uint id)
         {
             var pessoa = _pessoaService.Get(id);
 
@@ -57,67 +68,172 @@ namespace BipiEntregasWeb.Controllers
             return View(pessoaViewModel);
         }
 
-        // GET: PessoaController/Create
-        public ActionResult Create()
+        // ============================================
+        // CADASTRO - PRIMEIRA ETAPA
+        // ============================================
+
+        [AllowAnonymous]
+        [HttpGet]
+        public IActionResult Create()
         {
-            var pessoaViewModel = new PessoaViewModel();
-            return View(pessoaViewModel);
+            var model = new CadastroPessoaViewModel();
+
+            return View(model);
         }
 
-        // POST: PessoaController/Create
+        [Authorize]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Create(PessoaViewModel pessoaViewModel)
+        public async Task<IActionResult> SairParaCadastro()
         {
-            if (pessoaViewModel.DataNascimento == default ||
-                pessoaViewModel.DataNascimento.Date > DateTime.Today)
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            HttpContext.Session.Clear();
+            return RedirectToAction(nameof(Create));
+        }
+
+        // ============================================
+        // VALIDAÇÃO DO CADASTRO - PRIMEIRA ETAPA
+        // ============================================
+
+        [AllowAnonymous]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Create(CadastroPessoaViewModel model)
+        {
+            if (User.Identity?.IsAuthenticated == true)
+                return RedirectToAction(nameof(Create));
+
+            // Valida a data de nascimento.
+            if (!model.DataNascimento.HasValue ||
+                model.DataNascimento.Value.Date > DateTime.Today)
             {
                 ModelState.AddModelError(
-                    nameof(pessoaViewModel.DataNascimento),
+                    nameof(model.DataNascimento),
                     "Informe uma data de nascimento válida.");
             }
 
-            // O Status é definido automaticamente pelo sistema.
-            ModelState.Remove(nameof(PessoaViewModel.Status));
+            // Apenas Solicitante ou Entregador.
+            if (model.Papel != "S" && model.Papel != "E")
+            {
+                ModelState.AddModelError(
+                    nameof(model.Papel),
+                    "Selecione um perfil válido.");
+            }
 
+            // As demais validações são executadas pelo ViewModel.
             if (!ModelState.IsValid)
             {
-                return View(pessoaViewModel);
+                return View(model);
             }
+
+            // Objeto usado somente para gerar o hash da senha.
+            // Ainda não será salvo no banco.
+            var pessoaTemporaria = new Pessoa
+            {
+                Nome = model.Nome,
+                Cpf = model.Cpf,
+                Email = model.Email,
+                Telefone = model.Telefone,
+                DataNascimento = model.DataNascimento.GetValueOrDefault(),
+                Papel = model.Papel,
+                Status = "A"
+            };
+
+            var senhaHash = _pessoaService.GerarHashSenha(pessoaTemporaria, model.Senha);
+
+            // Dados necessários para concluir o cadastro.
+            // A senha original não é armazenada na sessão.
+            var cadastroPendente = new CadastroPendenteViewModel
+            {
+                Nome = model.Nome,
+                Cpf = model.Cpf,
+                Email = model.Email,
+                Telefone = model.Telefone,
+                DataNascimento = model.DataNascimento.GetValueOrDefault(),
+                Papel = model.Papel,
+                SenhaHash = senhaHash
+            };
+
+            // Armazenamento temporário no servidor.
+            HttpContext.Session.SetString(
+                "CadastroPendente",
+                JsonSerializer.Serialize(cadastroPendente)
+            );
+
+            // Abre a segunda etapa: endereço.
+            return RedirectToAction(nameof(Endereco));
+        }
+
+        private CadastroPendenteViewModel? LerCadastroPendente()
+        {
+            var json = HttpContext.Session.GetString("CadastroPendente");
+            return json is null ? null : JsonSerializer.Deserialize<CadastroPendenteViewModel>(json);
+        }
+
+        [AllowAnonymous]
+        [HttpGet]
+        public IActionResult Endereco()
+        {
+            if (User.Identity?.IsAuthenticated == true || LerCadastroPendente() is null)
+                return RedirectToAction(nameof(Create));
+
+            return View("~/Views/Solicitante/Create.cshtml", new CadastroEnderecoViewModel());
+        }
+
+        [AllowAnonymous]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Endereco(CadastroEnderecoViewModel model)
+        {
+            var cadastro = LerCadastroPendente();
+            if (User.Identity?.IsAuthenticated == true || cadastro is null)
+                return RedirectToAction(nameof(Create));
+
+            const string paginaEndereco = "~/Views/Solicitante/Create.cshtml";
+            if (!ModelState.IsValid)
+                return View(paginaEndereco, model);
 
             var pessoa = new Pessoa
             {
-                Nome = pessoaViewModel.Nome,
-                Cpf = pessoaViewModel.Cpf,
-                Email = pessoaViewModel.Email,
-                Telefone = pessoaViewModel.Telefone,
-                DataNascimento = pessoaViewModel.DataNascimento,
-                Papel = pessoaViewModel.Papel,
-
-                // Entregador começa Pendente (validação do cadastro - CSU10);
-                // os demais perfis começam Ativos.
-                Status = pessoaViewModel.Papel == "E" ? "P" : "A"
+                Nome = cadastro.Nome.Trim(),
+                Cpf = cadastro.Cpf,
+                Email = cadastro.Email.Trim().ToLowerInvariant(),
+                Telefone = cadastro.Telefone,
+                DataNascimento = cadastro.DataNascimento,
+                SenhaHash = cadastro.SenhaHash,
+                Cep = model.Cep,
+                Cidade = model.Cidade.Trim(),
+                Rua = model.Rua.Trim(),
+                Numero = model.Numero.Trim(),
+                Complemento = model.Complemento?.Trim(),
+                Papel = "S",
+                Status = "A"
             };
 
             try
             {
-                _pessoaService.Create(pessoa);
-                TempData["Mensagem"] = "Cadastro realizado com sucesso!";
-                return RedirectToAction(nameof(Index));
+                pessoa.Id = _pessoaService.Create(pessoa);
             }
             catch (DbUpdateException)
             {
-                ModelState.AddModelError(
-                    string.Empty,
-                    "Não foi possível cadastrar a pessoa. " +
-                    "Verifique os dados e se CPF ou e-mail já estão cadastrados.");
-
-                return View(pessoaViewModel);
+                ModelState.AddModelError(string.Empty,
+                    "Não foi possível concluir o cadastro. Se já possui conta, entre com seu e-mail.");
+                return View(paginaEndereco, model);
             }
+
+            await AutenticarSessao(pessoa, new[] { "S" });
+            return cadastro.Papel == "E"
+                ? RedirectToAction("ConcluirCadastro", "Entregador")
+                : RedirectToAction("Inicio", "Solicitante");
         }
 
-        // GET: PessoaController/Edit/5
-        public ActionResult Edit(uint id)
+        // ============================================
+        // EDIÇÃO - ADMINISTRADOR
+        // ============================================
+
+        [HttpGet]
+        [Authorize(Policy = "Administrador")]
+        public IActionResult Edit(uint id)
         {
             var pessoa = _pessoaService.Get(id);
 
@@ -132,11 +248,11 @@ namespace BipiEntregasWeb.Controllers
             return View(pessoaViewModel);
         }
 
-
-        // POST: PessoaController/Edit/5
         [HttpPost]
+        [Authorize(Policy = "Administrador")]
         [ValidateAntiForgeryToken]
-        public ActionResult Edit(uint id,
+        public IActionResult Edit(
+            uint id,
             PessoaViewModel pessoaViewModel)
         {
             if (id != pessoaViewModel.Id)
@@ -144,7 +260,7 @@ namespace BipiEntregasWeb.Controllers
                 return BadRequest();
             }
 
-            // O Status não é editado pelo formulário.
+            // O status não é editado por este formulário.
             ModelState.Remove(nameof(PessoaViewModel.Status));
 
             if (!ModelState.IsValid)
@@ -159,7 +275,7 @@ namespace BipiEntregasWeb.Controllers
                 return NotFound();
             }
 
-            // CPF e perfil não são alterados na edição.
+            // CPF e perfil não são alterados aqui.
             pessoa.Nome = pessoaViewModel.Nome;
             pessoa.Email = pessoaViewModel.Email;
             pessoa.Telefone = pessoaViewModel.Telefone;
@@ -168,7 +284,10 @@ namespace BipiEntregasWeb.Controllers
             try
             {
                 _pessoaService.Edit(pessoa);
-                TempData["Mensagem"] = "Dados alterados com sucesso!";
+
+                TempData["Mensagem"] =
+                    "Dados alterados com sucesso!";
+
                 return RedirectToAction(nameof(Index));
             }
             catch (DbUpdateException)
@@ -182,8 +301,13 @@ namespace BipiEntregasWeb.Controllers
             }
         }
 
-        // GET: PessoaController/Delete/5
-        public ActionResult Delete(uint id)
+        // ============================================
+        // DESATIVAÇÃO - ADMINISTRADOR
+        // ============================================
+
+        [HttpGet]
+        [Authorize(Policy = "Administrador")]
+        public IActionResult Delete(uint id)
         {
             var pessoa = _pessoaService.Get(id);
 
@@ -198,10 +322,12 @@ namespace BipiEntregasWeb.Controllers
             return View(pessoaViewModel);
         }
 
-        // POST: PessoaController/Delete/5
         [HttpPost]
+        [Authorize(Policy = "Administrador")]
         [ValidateAntiForgeryToken]
-        public ActionResult Delete(uint id, IFormCollection collection)
+        public IActionResult Delete(
+            uint id,
+            IFormCollection collection)
         {
             var pessoa = _pessoaService.Get(id);
 
@@ -210,33 +336,53 @@ namespace BipiEntregasWeb.Controllers
                 return NotFound();
             }
 
-            // Desativação lógica: altera Status para "I".
-            _pessoaService.Delete(id);
+            try
+            {
+                _pessoaService.Delete(id);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ex.Message);
+            }
 
-            TempData["Mensagem"] = "Cadastro desativado com sucesso.";
+            TempData["Mensagem"] =
+                "Cadastro desativado com sucesso.";
+
             return RedirectToAction(nameof(Index));
         }
 
+        // ============================================
+        // LOGIN - GET
+        // ============================================
 
-        // GET: PessoaController/Login
-        public ActionResult Login()
+        [AllowAnonymous]
+        [HttpGet]
+        public IActionResult Login()
         {
             return View();
         }
 
-        // GET: PessoaController/CadastroGoogle
+        // ============================================
+        // CADASTRO GOOGLE - GET
+        // ============================================
+
+        [AllowAnonymous]
         [HttpGet]
         public IActionResult CadastroGoogle()
         {
             return View();
         }
 
+        // ============================================
+        // LOGIN - POST
+        // ============================================
 
-        // POST: PessoaController/Login
-
+        [AllowAnonymous]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Login(string email, string senha)
+        public async Task<IActionResult> Login(
+            string email,
+            string senha)
         {
             if (string.IsNullOrWhiteSpace(email) ||
                 string.IsNullOrWhiteSpace(senha))
@@ -248,35 +394,134 @@ namespace BipiEntregasWeb.Controllers
                 return View();
             }
 
+            // A validação das credenciais
+            // acontece no PessoaService.
             var pessoa = _pessoaService.Autenticar(email, senha);
 
             if (pessoa == null)
             {
                 ModelState.AddModelError(
                     string.Empty,
-                    "E-mail ou senha inválidos, ou cadastro não autorizado.");
+                    "E-mail ou senha inválidos, " +
+                    "ou cadastro não autorizado.");
 
                 return View();
             }
 
-            HttpContext.Session.Clear();
+            // Busca os perfis ativos da pessoa.
+            var perfisAtivos = pessoa.PessoaPerfis
+                .Where(p => p.Status == "A")
+                .Select(p => p.Papel)
+                .Distinct()
+                .ToList();
 
-            var possuiPerfilEntregadorAtivo =
-            pessoa.PessoaPerfis.Any(perfil =>
-            perfil.Papel == "E" &&
-            perfil.Status == "A");
+            if (perfisAtivos.Count == 0)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Nenhum perfil ativo disponível.");
 
-            var perfilAtivo =
-                possuiPerfilEntregadorAtivo
-                    ? "E"
-                    : pessoa.Papel;
+                return View();
+            }
 
-            HttpContext.Session.SetInt32("IdPessoa", (int)pessoa.Id);
-            HttpContext.Session.SetString("NomePessoa", pessoa.Nome);
-            HttpContext.Session.SetString("PerfilAtivo", perfilAtivo);
+            // Administradores acessam exclusivamente
+            // a área administrativa.
+            bool administrador = perfisAtivos.Contains("A");
 
-            return RedirectToAction("Index", "Home");
+            var perfisPermitidos = administrador
+                ? new List<string> { "A" }
+                : perfisAtivos
+                    .Where(p => p == "S" || p == "E")
+                    .ToList();
+
+            if (perfisPermitidos.Count == 0)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Nenhum perfil autorizado disponível.");
+
+                return View();
+            }
+
+            await AutenticarSessao(pessoa, perfisPermitidos);
+            if (administrador)
+                return RedirectToAction("Index", "Administrador");
+
+            return perfisPermitidos.Contains("S")
+                ? RedirectToAction("Inicio", "Solicitante")
+                : RedirectToAction("Index", "Home");
         }
 
+        private async Task AutenticarSessao(Pessoa pessoa, IReadOnlyCollection<string> perfisPermitidos)
+        {
+            // Criação das claims de autenticação.
+            var claims = new List<Claim>
+            {
+                new Claim(
+                    ClaimTypes.NameIdentifier,
+                    pessoa.Id.ToString()),
+
+                new Claim(
+                    ClaimTypes.Name,
+                    pessoa.Nome),
+
+                new Claim(
+                    ClaimTypes.Email,
+                    pessoa.Email)
+            };
+
+            foreach (var perfil in perfisPermitidos)
+            {
+                var role = perfil switch
+                {
+                    "A" => "Administrador",
+                    "S" => "Solicitante",
+                    "E" => "Entregador",
+                    _ => string.Empty
+                };
+
+                if (!string.IsNullOrEmpty(role))
+                {
+                    claims.Add(
+                        new Claim(ClaimTypes.Role, role));
+                }
+            }
+
+            // Criação da identidade autenticada.
+            var identity = new ClaimsIdentity(
+                claims,
+                CookieAuthenticationDefaults.AuthenticationScheme);
+
+            var principal = new ClaimsPrincipal(identity);
+
+            // Autenticação por cookie.
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                principal,
+                new AuthenticationProperties
+                {
+                    IsPersistent = false
+                });
+
+            // Limpa informações de sessão anteriores.
+            HttpContext.Session.Clear();
+
+            var perfilInicial = perfisPermitidos.Contains("A")
+                ? "A"
+                : perfisPermitidos.Contains("S") ? "S" : "E";
+
+            HttpContext.Session.SetInt32(
+                "IdPessoa",
+                checked((int)pessoa.Id));
+
+            HttpContext.Session.SetString(
+                "NomePessoa",
+                pessoa.Nome);
+
+            HttpContext.Session.SetString(
+                "PerfilAtivo",
+                perfilInicial);
+
+        }
     }
 }

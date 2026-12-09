@@ -1,4 +1,5 @@
-﻿
+﻿using Microsoft.AspNetCore.Authentication;
+
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using AutoMapper;
@@ -186,215 +187,83 @@ public class PessoaControllerTests
     // =========================================================
 
     [TestMethod]
-    public void Create_QuandoRequisicaoGet_DeveRetornarViewComModeloInicial()
+    public void Create_ComSessaoAtiva_AbreTelaDeCadastro()
     {
-        // Act
-        var resultado = controller.Create();
+        controller.HttpContext.User = new System.Security.Claims.ClaimsPrincipal(
+            new System.Security.Claims.ClaimsIdentity(authenticationType: "teste"));
 
-        // Assert
-        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var resultado = Assert.IsInstanceOfType<ViewResult>(controller.Create());
 
-        var pessoa = Assert.IsInstanceOfType<PessoaViewModel>(
-            viewResult.ViewData.Model);
-
-        Assert.AreEqual(0u, pessoa.Id);
-        Assert.IsTrue(string.IsNullOrEmpty(pessoa.Nome));
-        Assert.IsTrue(string.IsNullOrEmpty(pessoa.Cpf));
-        Assert.IsTrue(string.IsNullOrEmpty(pessoa.Email));
-        Assert.IsTrue(string.IsNullOrEmpty(pessoa.Papel));
-    }
-
-    // =========================================================
-    // CREATE - POST
-    // =========================================================
-
-    [TestMethod]
-    public void Create_QuandoSolicitanteValido_DeveCriarAtivoERedirecionarParaIndex()
-    {
-        // Arrange
-        var modelo = CriarModeloDeNovaPessoa("S");
-        ValidarModelo(modelo);
-
-        Pessoa? pessoaCriada = null;
-
-        pessoaServiceMock
-            .Setup(service => service.Create(It.IsAny<Pessoa>()))
-            .Callback<Pessoa>(pessoa =>
-                pessoaCriada = pessoa)
-            .Returns(10u);
-
-        // Act
-        var resultado = controller.Create(modelo);
-
-        // Assert
-        VerificarRedirecionamentoParaIndex(resultado);
-
-        Assert.IsNotNull(pessoaCriada);
-
-        Assert.AreEqual(modelo.Nome, pessoaCriada.Nome);
-        Assert.AreEqual(modelo.Cpf, pessoaCriada.Cpf);
-        Assert.AreEqual(modelo.Email, pessoaCriada.Email);
-        Assert.AreEqual(modelo.Telefone, pessoaCriada.Telefone);
-        Assert.AreEqual(
-            modelo.DataNascimento,
-            pessoaCriada.DataNascimento);
-
-        Assert.AreEqual("S", pessoaCriada.Papel);
-        Assert.AreEqual("A", pessoaCriada.Status);
-
-        pessoaServiceMock.Verify(
-            service => service.Create(It.IsAny<Pessoa>()),
-            Times.Once);
+        Assert.IsInstanceOfType<CadastroPessoaViewModel>(resultado.Model);
     }
 
     [TestMethod]
-    public void Create_QuandoEntregadorValido_DeveCriarComStatusPendente()
+    public async Task SairParaCadastro_EncerraSessaoERetornaAoFormulario()
     {
-        // Arrange
-        var modelo = CriarModeloDeNovaPessoa("E");
-        ValidarModelo(modelo);
+        var autenticacao = ConfigurarAutenticacao();
+        sessao.SetString("PerfilAtivo", "A");
 
-        Pessoa? pessoaCriada = null;
+        var resultado = Assert.IsInstanceOfType<RedirectToActionResult>(await controller.SairParaCadastro());
 
-        pessoaServiceMock
-            .Setup(service => service.Create(It.IsAny<Pessoa>()))
-            .Callback<Pessoa>(pessoa =>
-                pessoaCriada = pessoa)
-            .Returns(11u);
-
-        // Act
-        var resultado = controller.Create(modelo);
-
-        // Assert
-        VerificarRedirecionamentoParaIndex(resultado);
-
-        Assert.IsNotNull(pessoaCriada);
-
-        // Entregador aguarda validação do cadastro (CSU10).
-        Assert.AreEqual("E", pessoaCriada.Papel);
-        Assert.AreEqual("P", pessoaCriada.Status);
+        Assert.AreEqual(nameof(PessoaController.Create), resultado.ActionName);
+        Assert.IsNull(sessao.GetString("PerfilAtivo"));
+        autenticacao.Verify(s => s.SignOutAsync(controller.HttpContext, "Cookies",
+            It.IsAny<AuthenticationProperties>()), Times.Once);
     }
 
     [TestMethod]
-    public void Create_QuandoModeloInvalido_NaoDeveCriarPessoa()
+    public void Create_GetRetornaModeloDeCadastro()
     {
-        // Arrange
-        var modelo = CriarModeloDeNovaPessoa("S");
-
-        controller.ModelState.AddModelError(
-            nameof(PessoaViewModel.Nome),
-            "Informe o nome.");
-
-        // Act
-        var resultado = controller.Create(modelo);
-
-        // Assert
-        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
-
-        Assert.AreSame(modelo, viewResult.ViewData.Model);
-
-        pessoaServiceMock.Verify(
-            service => service.Create(It.IsAny<Pessoa>()),
-            Times.Never);
+        var view = Assert.IsInstanceOfType<ViewResult>(controller.Create());
+        Assert.IsInstanceOfType<CadastroPessoaViewModel>(view.Model);
     }
 
     [TestMethod]
-    public void Create_QuandoDataNascimentoForInvalida_NaoDeveCriarPessoa()
+    [DataRow("S", "Inicio", "Solicitante")]
+    [DataRow("E", "ConcluirCadastro", "Entregador")]
+    public async Task Cadastro_Valido_PersisteSomenteNoEndereco(
+        string papel, string acao, string destino)
     {
-        // Arrange
-        var modelo = CriarModeloDeNovaPessoa("S");
-        modelo.DataNascimento = default;
+        ConfigurarAutenticacao();
+        var modelo = CriarModeloDeNovaPessoa(papel);
+        pessoaServiceMock.Setup(s => s.GerarHashSenha(It.IsAny<Pessoa>(), modelo.Senha))
+            .Returns("hash-de-teste");
+        pessoaServiceMock.Setup(s => s.Create(It.IsAny<Pessoa>())).Returns(42u);
 
-        ValidarModelo(modelo);
+        var etapa = Assert.IsInstanceOfType<RedirectToActionResult>(controller.Create(modelo));
+        Assert.AreEqual(nameof(PessoaController.Endereco), etapa.ActionName);
+        pessoaServiceMock.Verify(s => s.Create(It.IsAny<Pessoa>()), Times.Never);
+        Assert.IsFalse(sessao.GetString("CadastroPendente")!.Contains(modelo.Senha, StringComparison.Ordinal));
 
-        // Act
-        var resultado = controller.Create(modelo);
-
-        // Assert
-        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
-
-        Assert.AreSame(modelo, viewResult.ViewData.Model);
-
-        Assert.IsTrue(controller.ModelState.ContainsKey(
-            nameof(PessoaViewModel.DataNascimento)));
-
-        pessoaServiceMock.Verify(
-            service => service.Create(It.IsAny<Pessoa>()),
-            Times.Never);
+        var final = Assert.IsInstanceOfType<RedirectToActionResult>(await controller.Endereco(
+            new CadastroEnderecoViewModel { Cep = "49000000", Cidade = "Aracaju", Rua = "Rua A", Numero = "1" }));
+        Assert.AreEqual(acao, final.ActionName);
+        Assert.AreEqual(destino, final.ControllerName);
+        pessoaServiceMock.Verify(s => s.Create(It.Is<Pessoa>(p =>
+            p.Papel == "S" && p.Status == "A" && p.SenhaHash == "hash-de-teste" &&
+            p.Cpf == modelo.Cpf && p.Cep == "49000000")), Times.Once);
+        Assert.AreEqual(42, sessao.GetInt32("IdPessoa"));
+        Assert.IsNull(sessao.GetString("CadastroPendente"));
     }
 
     [TestMethod]
-    public void Create_QuandoDataNascimentoForFutura_NaoDeveCriarPessoa()
+    public async Task Endereco_SemPrimeiraEtapa_RedirecionaAoInicioDoCadastro()
     {
-        // Arrange
-        var modelo = CriarModeloDeNovaPessoa("S");
+        var resultado = Assert.IsInstanceOfType<RedirectToActionResult>(
+            await controller.Endereco(new CadastroEnderecoViewModel()));
+        Assert.AreEqual(nameof(PessoaController.Create), resultado.ActionName);
+        pessoaServiceMock.Verify(s => s.Create(It.IsAny<Pessoa>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Create_RecusaDataFuturaEPerfilInvalido()
+    {
+        var modelo = CriarModeloDeNovaPessoa("A");
         modelo.DataNascimento = DateTime.Today.AddDays(1);
-
-        ValidarModelo(modelo);
-
-        // Act
-        var resultado = controller.Create(modelo);
-
-        // Assert
-        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
-
-        Assert.AreSame(modelo, viewResult.ViewData.Model);
-
-        Assert.IsTrue(controller.ModelState.ContainsKey(
-            nameof(PessoaViewModel.DataNascimento)));
-
-        pessoaServiceMock.Verify(
-            service => service.Create(It.IsAny<Pessoa>()),
-            Times.Never);
-    }
-
-    [TestMethod]
-    public void Create_QuandoPerfilForInvalido_NaoDeveCriarPessoa()
-    {
-        // Arrange
-        var modelo = CriarModeloDeNovaPessoa("X");
-        ValidarModelo(modelo);
-
-        // Act
-        var resultado = controller.Create(modelo);
-
-        // Assert
-        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
-
-        Assert.AreSame(modelo, viewResult.ViewData.Model);
-
-        Assert.IsTrue(controller.ModelState.ContainsKey(
-            nameof(PessoaViewModel.Papel)));
-
-        pessoaServiceMock.Verify(
-            service => service.Create(It.IsAny<Pessoa>()),
-            Times.Never);
-    }
-
-    [TestMethod]
-    public void Create_QuandoOcorrerErroNoBanco_DeveRetornarViewComMensagemDeErro()
-    {
-        // Arrange
-        var modelo = CriarModeloDeNovaPessoa("S");
-        ValidarModelo(modelo);
-
-        pessoaServiceMock
-            .Setup(service => service.Create(It.IsAny<Pessoa>()))
-            .Throws(new DbUpdateException("Erro ao salvar"));
-
-        // Act
-        var resultado = controller.Create(modelo);
-
-        // Assert
-        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
-
-        Assert.AreSame(modelo, viewResult.ViewData.Model);
-
-        Assert.IsTrue(controller.ModelState.ContainsKey(string.Empty));
-
-        pessoaServiceMock.Verify(
-            service => service.Create(It.IsAny<Pessoa>()),
-            Times.Once);
+        Assert.IsInstanceOfType<ViewResult>(controller.Create(modelo));
+        Assert.IsTrue(controller.ModelState.ContainsKey(nameof(modelo.Papel)));
+        Assert.IsTrue(controller.ModelState.ContainsKey(nameof(modelo.DataNascimento)));
+        pessoaServiceMock.Verify(s => s.GerarHashSenha(It.IsAny<Pessoa>(), It.IsAny<string>()), Times.Never);
     }
 
     // =========================================================
@@ -675,89 +544,47 @@ public class PessoaControllerTests
     // =========================================================
 
     [TestMethod]
-    public void Login_QuandoDadosValidos_DeveGuardarPerfilNaSessaoERedirecionarParaHome()
+    [DataRow("S", "Solicitante", "Inicio")]
+    [DataRow("A", "Administrador", "Index")]
+    [DataRow("E", "Home", "Index")]
+    public async Task Login_ComPerfilAtivo_RedirecionaParaAreaCorrespondente(
+        string perfil, string destino, string acao)
     {
-        // Act
-        var resultado = controller.Login("ana@email.com", "12345678901");
+        ConfigurarAutenticacao();
+        var pessoa = ObterPessoaAlvo();
+        pessoa.PessoaPerfis.Add(new PessoaPerfil { Papel = perfil, Status = "A" });
+        pessoaServiceMock.Setup(s => s.Autenticar(pessoa.Email, "senha-teste")).Returns(pessoa);
 
-        // Assert
-        var redirectResult =
-            Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
-
-        Assert.AreEqual("Home", redirectResult.ControllerName);
-        Assert.AreEqual("Index", redirectResult.ActionName);
-
-        Assert.AreEqual(1, sessao.GetInt32("IdPessoa"));
-        Assert.AreEqual("Ana Souza", sessao.GetString("NomePessoa"));
-        Assert.AreEqual("S", sessao.GetString("PerfilAtivo"));
-
-        pessoaServiceMock.Verify(
-            service => service.GetAll("A"),
-            Times.Once);
+        var resultado = Assert.IsInstanceOfType<RedirectToActionResult>(
+            await controller.Login(pessoa.Email, "senha-teste"));
+        Assert.AreEqual(destino, resultado.ControllerName);
+        Assert.AreEqual(acao, resultado.ActionName);
+        Assert.AreEqual(perfil, sessao.GetString("PerfilAtivo"));
     }
 
     [TestMethod]
-    public void Login_QuandoUsuarioForEntregador_DeveDefinirPerfilAtivoComoEntregador()
+    public async Task Login_ComSenhaInvalida_NaoAutentica()
     {
-        // Act
-        var resultado = controller.Login("carlos@email.com", "98765432100");
-
-        // Assert
-        Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
-
-        Assert.AreEqual(2, sessao.GetInt32("IdPessoa"));
-        Assert.AreEqual("E", sessao.GetString("PerfilAtivo"));
-    }
-
-    [TestMethod]
-    public void Login_QuandoEmailOuCpfEmBranco_NaoDeveConsultarPessoas()
-    {
-        // Act
-        var resultado = controller.Login("", "");
-
-        // Assert
-        Assert.IsInstanceOfType<ViewResult>(resultado);
-
+        Assert.IsInstanceOfType<ViewResult>(await controller.Login("ana@email.com", "incorreta"));
         Assert.IsTrue(controller.ModelState.ContainsKey(string.Empty));
-
-        Assert.IsNull(sessao.GetString("PerfilAtivo"));
-
-        pessoaServiceMock.Verify(
-            service => service.GetAll(It.IsAny<string>()),
-            Times.Never);
-    }
-
-    [TestMethod]
-    public void Login_QuandoDadosNaoConferem_DeveRetornarViewComMensagemDeErro()
-    {
-        // Act
-        var resultado = controller.Login("ana@email.com", "00000000000");
-
-        // Assert
-        Assert.IsInstanceOfType<ViewResult>(resultado);
-
-        Assert.IsTrue(controller.ModelState.ContainsKey(string.Empty));
-
         Assert.IsNull(sessao.GetString("PerfilAtivo"));
     }
 
-    [TestMethod]
-    public void Login_QuandoCadastroInativo_NaoDeveAutenticar()
+    private Mock<IAuthenticationService> ConfigurarAutenticacao()
     {
-        // Act
-        // Pessoa 4 existe, mas está Inativa (Status = "I").
-        var resultado = controller.Login("rita@email.com", "55566677788");
-
-        // Assert
-        Assert.IsInstanceOfType<ViewResult>(resultado);
-
-        Assert.IsTrue(controller.ModelState.ContainsKey(string.Empty));
-
-        Assert.IsNull(sessao.GetString("PerfilAtivo"));
-
-        pessoaServiceMock.Verify(
-            service => service.GetAll("A"),
-            Times.Once);
+        var autenticacao = new Mock<IAuthenticationService>();
+        autenticacao.Setup(s => s.SignInAsync(
+            It.IsAny<HttpContext>(), It.IsAny<string>(),
+            It.IsAny<System.Security.Claims.ClaimsPrincipal>(), It.IsAny<AuthenticationProperties>()))
+            .Returns(Task.CompletedTask);
+        autenticacao.Setup(s => s.SignOutAsync(
+            It.IsAny<HttpContext>(), It.IsAny<string>(), It.IsAny<AuthenticationProperties>()))
+            .Returns(Task.CompletedTask);
+        var servicos = new Mock<IServiceProvider>();
+        servicos.Setup(s => s.GetService(typeof(IAuthenticationService))).Returns(autenticacao.Object);
+        controller.HttpContext.RequestServices = servicos.Object;
+        controller.Url = Mock.Of<IUrlHelper>();
+        return autenticacao;
     }
 
     // =========================================================
@@ -765,7 +592,7 @@ public class PessoaControllerTests
     // =========================================================
 
     private static void VerificarRedirecionamentoParaIndex(
-        ActionResult resultado)
+        IActionResult resultado)
     {
         var redirectResult =
             Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
@@ -777,9 +604,9 @@ public class PessoaControllerTests
             redirectResult.ActionName);
     }
 
-    private static PessoaViewModel CriarModeloDeNovaPessoa(string papel)
+    private static CadastroPessoaViewModel CriarModeloDeNovaPessoa(string papel)
     {
-        return new PessoaViewModel
+        return new CadastroPessoaViewModel
         {
             Nome = "Maria Oliveira",
             Cpf = "11122233344",
@@ -787,7 +614,9 @@ public class PessoaControllerTests
             Telefone = "79999999999",
             DataNascimento = new DateTime(1995, 5, 10),
             Papel = papel,
-            Status = "A"
+            Senha = "senha-de-teste",
+            ConfirmarSenha = "senha-de-teste",
+            AceitouTermos = true
         };
     }
 

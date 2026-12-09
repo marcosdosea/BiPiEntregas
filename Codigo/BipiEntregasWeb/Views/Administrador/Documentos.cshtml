@@ -1,0 +1,46 @@
+@model BipiEntregasWeb.Models.DocumentosAdministrativosViewModel
+@{
+    ViewData["Title"] = "Documentos";
+    ViewData["AuthPage"] = true;
+    var documentos = Model.Documentos;
+}
+<div class="bipi-admin-page">
+    <div class="bipi-admin-app">
+        <partial name="_CabecalhoAdministrativo" />
+        <main class="bipi-admin-content">
+            <h1>Documentos</h1>
+            <h2 class="h5">@documentos.Nome</h2>
+            <dl>
+                <dt>Número da CNH</dt>
+                <dd>@(documentos.Cnh ?? "Não informado")</dd>
+                <dt>Veículo</dt>
+                <dd>@(documentos.Veiculo ?? "Não informado")</dd>
+                <dt>Placa</dt>
+                <dd>@(documentos.Placa ?? "Não informada")</dd>
+                <dt>Documento do veículo</dt>
+                <dd>
+                    @if (documentos.PossuiDocumentoVeiculo)
+                    {
+                        <a asp-action="Arquivo" asp-route-id="@Model.Id" asp-route-tipo="veiculo">Baixar documento do veículo</a>
+                    }
+                    else
+                    {
+                        <span>Não enviado</span>
+                    }
+                </dd>
+                <dt>Foto da residência</dt>
+                <dd>
+                    @if (documentos.PossuiFotoResidencia)
+                    {
+                        <a asp-action="Arquivo" asp-route-id="@Model.Id" asp-route-tipo="residencia">Baixar foto da residência</a>
+                    }
+                    else
+                    {
+                        <span>Não enviada</span>
+                    }
+                </dd>
+            </dl>
+            <a asp-action="Pessoas" asp-route-status="todos">Voltar para Pessoas</a>
+        </main>
+    </div>
+</div>

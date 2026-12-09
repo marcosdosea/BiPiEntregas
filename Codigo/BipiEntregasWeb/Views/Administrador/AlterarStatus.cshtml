@@ -1,0 +1,20 @@
+@model BipiEntregasWeb.Models.AlterarStatusPessoaViewModel
+@{
+    var acao = Model.Ativo ? "Ativar" : "Desativar";
+    ViewData["Title"] = acao + " conta";
+    ViewData["AuthPage"] = true;
+}
+<div class="bipi-admin-page">
+    <div class="bipi-admin-app">
+        <partial name="_CabecalhoAdministrativo" />
+        <main class="bipi-admin-content">
+            <h1>@acao conta</h1>
+            <p>Confirma que deseja @acao.ToLowerInvariant() a conta de <strong>@Model.Nome</strong>?</p>
+            <form asp-action="AlterarStatus" asp-route-id="@Model.Id" method="post">
+                <input type="hidden" name="ativo" value="@(Model.Ativo ? "true" : "false")" />
+                <button type="submit" class="btn btn-primary">Confirmar</button>
+                <a asp-action="Pessoas" asp-route-status="todos" class="btn btn-outline-secondary">Cancelar</a>
+            </form>
+        </main>
+    </div>
+</div>
