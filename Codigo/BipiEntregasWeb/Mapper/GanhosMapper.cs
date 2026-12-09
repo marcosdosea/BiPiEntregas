@@ -4,22 +4,10 @@ using BipiEntregasWeb.Models;
 
 namespace BipiEntregasWeb.Mapper
 {
-    public class RepasseMapper : Profile
+    public class GanhosMapper : Profile
     {
-        public RepasseMapper()
+        public GanhosMapper()
         {
-            CreateMap<Repasse, RepasseViewModel>()
-                .ForMember(
-                    destino => destino.Conta,
-                    opcao => opcao.MapFrom(origem =>
-                        origem.IdDadosBancarioNavigation == null
-                            ? string.Empty
-                            : (origem.IdDadosBancarioNavigation.IdBancoNavigation == null
-                                ? string.Empty
-                                : origem.IdDadosBancarioNavigation.IdBancoNavigation.Nome + " - ") +
-                              "Ag. " + origem.IdDadosBancarioNavigation.Agencia.Trim() +
-                              " / Conta " + origem.IdDadosBancarioNavigation.Conta));
-
             CreateMap<Dadosbancario, DadosBancarioViewModel>()
                 .ForMember(
                     destino => destino.NomeBanco,

@@ -7,27 +7,20 @@ using System.Linq;
 
 namespace Service
 {
-    // Consultar ganhos e pedir repasse
-    public class RepasseService : IRepasseService
+    // Consultar ganhos do entregador
+    public class GanhosService : IGanhosService
     {
         private readonly BiPiEntregasContext _context;
 
         private const string ENTREGA_CONCLUIDA = "CONCLUIDA";
 
-        // Status do repasse (enum da coluna status da tabela repasse)
-        private const string REPASSE_SOLICITADO = "S";
-        private const string REPASSE_PAGO = "P";
-
-        // Valor mínimo de cada pedido de repasse.
-        public const decimal VALOR_MINIMO_REPASSE = 10.00m;
-
-        public RepasseService(BiPiEntregasContext context)
+        public GanhosService(BiPiEntregasContext context)
         {
             _context = context;
         }
 
-        // Consulta as entregas concluídas pelo entregador no período,
-        // o total ganho, o total já repassado e o saldo disponível.
+        // Consulta as entregas concluídas pelo entregador no período
+        // e o total ganho.
         public ResumoGanhos ConsultarGanhos(
             uint idEntregador,
             DateTime? dataInicio = null,
@@ -64,94 +57,15 @@ namespace Service
                 .ThenByDescending(s => s.Id)
                 .ToList();
 
-            var totalGanho = GetTotalGanho(idEntregador);
-            var totalRepassado = GetTotalRepassado(idEntregador);
-
             return new ResumoGanhos
             {
                 Entregas = entregas,
                 TotalPeriodo = entregas.Sum(s => s.ValorFrete),
-                TotalGanho = totalGanho,
-                TotalRepassado = totalRepassado,
-                SaldoDisponivel = totalGanho - totalRepassado
+                TotalGanho = GetTotalGanho(idEntregador)
             };
         }
 
-        // Saldo = fretes das entregas concluídas - repasses solicitados ou pagos.
-        // Repasses recusados voltam para o saldo.
-        public decimal GetSaldoDisponivel(uint idEntregador)
-        {
-            EnsureApprovedDeliveryProfile(idEntregador);
-
-            return GetTotalGanho(idEntregador) - GetTotalRepassado(idEntregador);
-        }
-
-        // Registra o pedido de saque para uma conta bancária do entregador.
-        // O valor deve ser de no mínimo VALOR_MINIMO_REPASSE e não pode passar do saldo.
-        public uint SolicitarRepasse(uint idEntregador, uint idDadosBancario, decimal valor)
-        {
-            EnsureApprovedDeliveryProfile(idEntregador);
-
-            if (valor < VALOR_MINIMO_REPASSE)
-            {
-                throw new ArgumentException(
-                    "O valor mínimo para repasse é R$ " +
-                    VALOR_MINIMO_REPASSE.ToString("N2", new System.Globalization.CultureInfo("pt-BR")) + ".",
-                    nameof(valor));
-            }
-
-            var contaDoEntregador = _context.Dadosbancarios.Any(d =>
-                d.Id == idDadosBancario &&
-                d.IdPessoa == idEntregador);
-
-            if (!contaDoEntregador)
-            {
-                throw new KeyNotFoundException(
-                    "Conta bancária não encontrada.");
-            }
-
-            var saldo = GetTotalGanho(idEntregador) - GetTotalRepassado(idEntregador);
-
-            if (valor > saldo)
-            {
-                throw new InvalidOperationException(
-                    "O valor solicitado é maior que o saldo disponível.");
-            }
-
-            var repasse = new Repasse
-            {
-                Valor = Math.Round(valor, 2),
-                DataSolicitacao = DateTime.Now,
-                Status = REPASSE_SOLICITADO,
-                IdEntregador = idEntregador,
-                IdDadosBancario = idDadosBancario
-            };
-
-            _context.Repasses.Add(repasse);
-            _context.SaveChanges();
-
-            return repasse.Id;
-        }
-
-        // Lista os repasses do entregador, do mais recente para o mais antigo.
-        public IEnumerable<Repasse> GetRepasses(uint idEntregador)
-        {
-            if (idEntregador == 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(idEntregador));
-            }
-
-            return _context.Repasses
-                .AsNoTracking()
-                .Include(r => r.IdDadosBancarioNavigation)
-                    .ThenInclude(d => d.IdBancoNavigation)
-                .Where(r => r.IdEntregador == idEntregador)
-                .OrderByDescending(r => r.DataSolicitacao)
-                .ThenByDescending(r => r.Id)
-                .ToList();
-        }
-
-        // Cadastra uma conta bancária para receber os repasses.
+        // Cadastra uma conta bancária para receber os pagamentos.
         public uint CadastrarContaBancaria(Dadosbancario dadosBancario)
         {
             EnsureApprovedDeliveryProfile(dadosBancario.IdPessoa);
@@ -234,18 +148,6 @@ namespace Service
         {
             return QueryEntregasConcluidas(idEntregador)
                 .Select(s => s.ValorFrete)
-                .ToList()
-                .Sum();
-        }
-
-        private decimal GetTotalRepassado(uint idEntregador)
-        {
-            return _context.Repasses
-                .AsNoTracking()
-                .Where(r =>
-                    r.IdEntregador == idEntregador &&
-                    (r.Status == REPASSE_SOLICITADO || r.Status == REPASSE_PAGO))
-                .Select(r => r.Valor)
                 .ToList()
                 .Sum();
         }

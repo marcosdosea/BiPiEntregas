@@ -9,10 +9,7 @@ namespace BipiEntregasWeb.Models
 
         public decimal TotalPeriodo { get; set; }
         public decimal TotalGanho { get; set; }
-        public decimal TotalRepassado { get; set; }
-        public decimal SaldoDisponivel { get; set; }
 
-        public List<RepasseViewModel> Repasses { get; set; } = new();
         public List<DadosBancarioViewModel> Contas { get; set; } = new();
     }
 }

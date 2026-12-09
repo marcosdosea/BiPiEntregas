@@ -10,40 +10,34 @@ using Moq;
 
 namespace BipiEntregasWeb.Controllers.Tests;
 
-// Testes do Consultar ganhos e pedir repasse no RepasseController.
+// Testes do Consultar ganhos no GanhosController.
 [TestClass]
-public class RepasseControllerTests
+public class GanhosControllerTests
 {
     private const int ID_ENTREGADOR = 10;
 
-    private Mock<IRepasseService> repasseServiceMock = null!;
+    private Mock<IGanhosService> ganhosServiceMock = null!;
     private Mock<IMapper> mapperMock = null!;
     private SessaoDeTeste sessao = null!;
-    private RepasseController controller = null!;
+    private GanhosController controller = null!;
 
     [TestInitialize]
     public void Inicializar()
     {
-        repasseServiceMock = new Mock<IRepasseService>();
+        ganhosServiceMock = new Mock<IGanhosService>();
         mapperMock = new Mock<IMapper>();
         sessao = new SessaoDeTeste();
 
-        repasseServiceMock
+        ganhosServiceMock
             .Setup(s => s.ConsultarGanhos(ID_ENTREGADOR, It.IsAny<DateTime?>(), It.IsAny<DateTime?>()))
             .Returns(new ResumoGanhos
             {
                 Entregas = new List<Solicitacaoentrega> { new() { Id = 1, ValorFrete = 20m, Status = "CONCLUIDA" } },
                 TotalPeriodo = 20m,
-                TotalGanho = 100m,
-                TotalRepassado = 30m,
-                SaldoDisponivel = 70m
+                TotalGanho = 100m
             });
 
-        repasseServiceMock
-            .Setup(s => s.GetSaldoDisponivel(ID_ENTREGADOR))
-            .Returns(70m);
-
-        repasseServiceMock
+        ganhosServiceMock
             .Setup(s => s.GetContasBancarias(ID_ENTREGADOR))
             .Returns(new List<Dadosbancario>
             {
@@ -55,11 +49,7 @@ public class RepasseControllerTests
                 }
             });
 
-        repasseServiceMock
-            .Setup(s => s.GetRepasses(ID_ENTREGADOR))
-            .Returns(new List<Repasse>());
-
-        repasseServiceMock
+        ganhosServiceMock
             .Setup(s => s.GetBancos())
             .Returns(new List<Banco> { new() { Id = 1, Nome = "Banco do Brasil" } });
 
@@ -68,10 +58,6 @@ public class RepasseControllerTests
             .Returns((object origem) => ((IEnumerable<Solicitacaoentrega>)origem)
                 .Select(s => new SolicitacaoEntregaViewModel { Id = s.Id, ValorFrete = s.ValorFrete, Status = s.Status })
                 .ToList());
-
-        mapperMock
-            .Setup(m => m.Map<List<RepasseViewModel>>(It.IsAny<object>()))
-            .Returns(new List<RepasseViewModel>());
 
         mapperMock
             .Setup(m => m.Map<List<DadosBancarioViewModel>>(It.IsAny<object>()))
@@ -94,7 +80,7 @@ public class RepasseControllerTests
                 };
             });
 
-        controller = new RepasseController(repasseServiceMock.Object, mapperMock.Object);
+        controller = new GanhosController(ganhosServiceMock.Object, mapperMock.Object);
 
         controller.ControllerContext = new ControllerContext
         {
@@ -113,9 +99,9 @@ public class RepasseControllerTests
     }
 
     [TestMethod]
-    public void Ganhos_QuandoNaoEstaLogado_DeveRedirecionarParaLogin()
+    public void Index_QuandoNaoEstaLogado_DeveRedirecionarParaLogin()
     {
-        var resultado = controller.Ganhos(null, null);
+        var resultado = controller.Index(null, null);
 
         var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
         Assert.AreEqual("Login", redirect.ActionName);
@@ -123,122 +109,46 @@ public class RepasseControllerTests
     }
 
     [TestMethod]
-    public void Ganhos_QuandoPerfilAtivoNaoEhEntregador_DeveRetornar403()
+    public void Index_QuandoPerfilAtivoNaoEhEntregador_DeveRetornar403()
     {
         sessao.SetInt32("IdPessoa", ID_ENTREGADOR);
         sessao.SetString("PerfilAtivo", "S");
 
-        var resultado = controller.Ganhos(null, null);
+        var resultado = controller.Index(null, null);
 
         var status = Assert.IsInstanceOfType<StatusCodeResult>(resultado);
         Assert.AreEqual(403, status.StatusCode);
     }
 
     [TestMethod]
-    public void Ganhos_QuandoLogado_DeveMostrarResumoDosGanhos()
+    public void Index_QuandoLogado_DeveMostrarResumoDosGanhos()
     {
         Logar();
 
-        var resultado = controller.Ganhos(new DateTime(2026, 11, 1), new DateTime(2026, 11, 30));
+        var resultado = controller.Index(new DateTime(2026, 11, 1), new DateTime(2026, 11, 30));
 
         var view = Assert.IsInstanceOfType<ViewResult>(resultado);
         var model = Assert.IsInstanceOfType<GanhosViewModel>(view.ViewData.Model);
 
         Assert.AreEqual(20m, model.TotalPeriodo);
         Assert.AreEqual(100m, model.TotalGanho);
-        Assert.AreEqual(30m, model.TotalRepassado);
-        Assert.AreEqual(70m, model.SaldoDisponivel);
         Assert.HasCount(1, model.Entregas);
         Assert.AreEqual(new DateTime(2026, 11, 1), model.DataInicio);
     }
 
     [TestMethod]
-    public void Ganhos_QuandoPeriodoInvalido_DeveMostrarErroNaView()
+    public void Index_QuandoPeriodoInvalido_DeveMostrarErroNaView()
     {
         Logar();
 
-        repasseServiceMock
+        ganhosServiceMock
             .Setup(s => s.ConsultarGanhos(ID_ENTREGADOR, It.IsAny<DateTime?>(), It.IsAny<DateTime?>()))
             .Throws(new ArgumentException("A data inicial não pode ser posterior à data final."));
 
-        var resultado = controller.Ganhos(new DateTime(2026, 12, 10), new DateTime(2026, 12, 1));
+        var resultado = controller.Index(new DateTime(2026, 12, 10), new DateTime(2026, 12, 1));
 
         Assert.IsInstanceOfType<ViewResult>(resultado);
         Assert.IsFalse(controller.ModelState.IsValid);
-    }
-
-    [TestMethod]
-    public void Solicitar_Get_QuandoTemConta_DeveMostrarSaldoEContas()
-    {
-        Logar();
-
-        var resultado = controller.Solicitar();
-
-        var view = Assert.IsInstanceOfType<ViewResult>(resultado);
-        var model = Assert.IsInstanceOfType<SolicitarRepasseViewModel>(view.ViewData.Model);
-
-        Assert.AreEqual(70m, model.SaldoDisponivel);
-        Assert.HasCount(1, model.Contas);
-    }
-
-    [TestMethod]
-    public void Solicitar_Get_QuandoNaoTemConta_DeveRedirecionarParaCadastrarConta()
-    {
-        Logar();
-
-        repasseServiceMock
-            .Setup(s => s.GetContasBancarias(ID_ENTREGADOR))
-            .Returns(new List<Dadosbancario>());
-
-        var resultado = controller.Solicitar();
-
-        var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
-        Assert.AreEqual(nameof(RepasseController.CadastrarConta), redirect.ActionName);
-    }
-
-    [TestMethod]
-    public void Solicitar_Post_QuandoValido_DeveSolicitarERedirecionarParaGanhos()
-    {
-        Logar();
-
-        var resultado = controller.Solicitar(new SolicitarRepasseViewModel { IdDadosBancario = 1, Valor = 50m });
-
-        var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
-        Assert.AreEqual(nameof(RepasseController.Ganhos), redirect.ActionName);
-
-        repasseServiceMock.Verify(s => s.SolicitarRepasse(ID_ENTREGADOR, 1, 50m), Times.Once);
-    }
-
-    [TestMethod]
-    public void Solicitar_Post_QuandoSaldoInsuficiente_DeveVoltarParaViewComErro()
-    {
-        Logar();
-
-        repasseServiceMock
-            .Setup(s => s.SolicitarRepasse(ID_ENTREGADOR, 1, 500m))
-            .Throws(new InvalidOperationException("O valor solicitado é maior que o saldo disponível."));
-
-        var resultado = controller.Solicitar(new SolicitarRepasseViewModel { IdDadosBancario = 1, Valor = 500m });
-
-        var view = Assert.IsInstanceOfType<ViewResult>(resultado);
-        var model = Assert.IsInstanceOfType<SolicitarRepasseViewModel>(view.ViewData.Model);
-
-        Assert.IsFalse(controller.ModelState.IsValid);
-        Assert.AreEqual(70m, model.SaldoDisponivel);
-    }
-
-    [TestMethod]
-    public void Solicitar_Post_QuandoModelInvalido_NaoDeveChamarService()
-    {
-        Logar();
-        controller.ModelState.AddModelError(nameof(SolicitarRepasseViewModel.Valor), "Obrigatório");
-
-        var resultado = controller.Solicitar(new SolicitarRepasseViewModel());
-
-        Assert.IsInstanceOfType<ViewResult>(resultado);
-        repasseServiceMock.Verify(
-            s => s.SolicitarRepasse(It.IsAny<uint>(), It.IsAny<uint>(), It.IsAny<decimal>()),
-            Times.Never);
     }
 
     [TestMethod]
@@ -255,7 +165,7 @@ public class RepasseControllerTests
     }
 
     [TestMethod]
-    public void CadastrarConta_Post_QuandoValido_DeveSalvarComIdDoEntregadorERedirecionar()
+    public void CadastrarConta_Post_QuandoValido_DeveSalvarComIdDoEntregadorERedirecionarParaIndex()
     {
         Logar();
 
@@ -272,9 +182,9 @@ public class RepasseControllerTests
         var resultado = controller.CadastrarConta(model);
 
         var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
-        Assert.AreEqual(nameof(RepasseController.Solicitar), redirect.ActionName);
+        Assert.AreEqual(nameof(GanhosController.Index), redirect.ActionName);
 
-        repasseServiceMock.Verify(
+        ganhosServiceMock.Verify(
             s => s.CadastrarContaBancaria(It.Is<Dadosbancario>(d => d.IdPessoa == ID_ENTREGADOR && d.IdBanco == 1)),
             Times.Once);
     }
@@ -284,7 +194,7 @@ public class RepasseControllerTests
     {
         Logar();
 
-        repasseServiceMock
+        ganhosServiceMock
             .Setup(s => s.CadastrarContaBancaria(It.IsAny<Dadosbancario>()))
             .Throws(new ArgumentException("CPF do titular inválido."));
 
