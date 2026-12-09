@@ -20,6 +20,7 @@ builder.Services.AddDbContext<BiPiEntregasContext>(options =>
 builder.Services.AddTransient<IPessoaService, PessoaService>();
 builder.Services.AddTransient<ISolicitacaoEntregaService, SolicitacaoEntregaService>();
 builder.Services.AddTransient<IPagamentoService, PagamentoService>();
+builder.Services.AddTransient<IRepasseService, RepasseService>();
 
 builder.Services.AddAutoMapper(cfg => { }, typeof(Program).Assembly);
 

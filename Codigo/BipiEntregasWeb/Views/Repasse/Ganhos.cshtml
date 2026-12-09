@@ -1,0 +1,205 @@
+@model BipiEntregasWeb.Models.GanhosViewModel
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Meus Ganhos";
+
+    var cultura = CultureInfo.GetCultureInfo("pt-BR");
+
+    string StatusRepasse(string status) => status switch
+    {
+        "S" => "Solicitado",
+        "P" => "Pago",
+        "R" => "Recusado",
+        _ => status
+    };
+
+    string ClasseRepasse(string status) => status switch
+    {
+        "S" => "bg-warning text-dark",
+        "P" => "bg-success",
+        "R" => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="container py-4">
+
+    <!-- CABEÇALHO -->
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h1 class="fw-bold">Meus Ganhos</h1>
+            <p class="text-muted mb-0">
+                Consulte quanto você ganhou por período e peça o repasse do saldo.
+            </p>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a asp-action="CadastrarConta" class="btn btn-outline-secondary">
+                Cadastrar conta bancária
+            </a>
+            <a asp-action="Solicitar" class="btn btn-primary">
+                Pedir repasse
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Mensagem"] != null)
+    {
+        <div class="alert alert-success">@TempData["Mensagem"]</div>
+    }
+
+    @if (TempData["Erro"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Erro"]</div>
+    }
+
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <!-- RESUMO -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Ganhos no período</p>
+                    <h2 class="fw-bold">@Model.TotalPeriodo.ToString("C", cultura)</h2>
+                    <small class="text-muted">@Model.Entregas.Count entrega(s) concluída(s)</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Total ganho</p>
+                    <h2 class="fw-bold">@Model.TotalGanho.ToString("C", cultura)</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Já repassado</p>
+                    <h2 class="fw-bold">@Model.TotalRepassado.ToString("C", cultura)</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Saldo disponível</p>
+                    <h2 class="fw-bold text-success">@Model.SaldoDisponivel.ToString("C", cultura)</h2>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FILTRO POR PERÍODO -->
+    <form asp-action="Ganhos" method="get" class="card border-0 shadow-sm mb-4">
+        <div class="card-body row g-3 align-items-end">
+
+            <div class="col-md-4">
+                <label for="dataInicio" class="form-label">Data inicial</label>
+                <input id="dataInicio"
+                       name="dataInicio"
+                       type="date"
+                       class="form-control"
+                       value="@(Model.DataInicio?.ToString("yyyy-MM-dd"))" />
+            </div>
+
+            <div class="col-md-4">
+                <label for="dataFim" class="form-label">Data final</label>
+                <input id="dataFim"
+                       name="dataFim"
+                       type="date"
+                       class="form-control"
+                       value="@(Model.DataFim?.ToString("yyyy-MM-dd"))" />
+            </div>
+
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+                <a asp-action="Ganhos" class="btn btn-outline-secondary">Limpar</a>
+            </div>
+
+        </div>
+    </form>
+
+    <!-- ENTREGAS CONCLUÍDAS -->
+    <h2 class="h4 fw-bold mb-3">Entregas concluídas</h2>
+
+    @if (!Model.Entregas.Any())
+    {
+        <p class="text-muted">Nenhuma entrega concluída no período.</p>
+    }
+    else
+    {
+        <div class="table-responsive mb-4">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Item</th>
+                        <th>Origem</th>
+                        <th>Destino</th>
+                        <th class="text-end">Frete</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var entrega in Model.Entregas)
+                    {
+                        <tr>
+                            <td>@entrega.DataCriacao.ToString("dd/MM/yyyy")</td>
+                            <td>@entrega.DescricaoItem</td>
+                            <td>@entrega.CidadeOrigem</td>
+                            <td>@entrega.CidadeDestino</td>
+                            <td class="text-end">@entrega.ValorFrete.ToString("C", cultura)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <!-- REPASSES -->
+    <h2 class="h4 fw-bold mb-3">Repasses solicitados</h2>
+
+    @if (!Model.Repasses.Any())
+    {
+        <p class="text-muted">Nenhum repasse solicitado.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Conta</th>
+                        <th>Situação</th>
+                        <th class="text-end">Valor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var repasse in Model.Repasses)
+                    {
+                        <tr>
+                            <td>@repasse.DataSolicitacao.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@repasse.Conta</td>
+                            <td>
+                                <span class="badge @ClasseRepasse(repasse.Status)">
+                                    @StatusRepasse(repasse.Status)
+                                </span>
+                            </td>
+                            <td class="text-end">@repasse.Valor.ToString("C", cultura)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+</div>

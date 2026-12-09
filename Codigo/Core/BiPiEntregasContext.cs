@@ -31,6 +31,8 @@ public partial class BiPiEntregasContext : DbContext
 
     public virtual DbSet<Solicitacaoentrega> Solicitacaoentregas { get; set; }
 
+    public virtual DbSet<Repasse> Repasses { get; set; }
+
     protected override void OnConfiguring(
         DbContextOptionsBuilder optionsBuilder)
     {
@@ -442,6 +444,58 @@ public partial class BiPiEntregasContext : DbContext
                 .HasForeignKey(d => d.IdSolicitante)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_solicitacao_solicitante");
+        });
+
+        modelBuilder.Entity<Repasse>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("repasse");
+
+            entity.HasIndex(
+                e => e.IdEntregador,
+                "fk_Repasse_Pessoa1_idx");
+
+            entity.HasIndex(
+                e => e.IdDadosBancario,
+                "fk_Repasse_DadosBancario1_idx");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+
+            entity.Property(e => e.Valor)
+                .HasPrecision(10, 2)
+                .HasColumnName("valor");
+
+            entity.Property(e => e.DataSolicitacao)
+                .HasColumnType("datetime")
+                .HasColumnName("dataSolicitacao");
+
+            entity.Property(e => e.DataPagamento)
+                .HasColumnType("datetime")
+                .HasColumnName("dataPagamento");
+
+            entity.Property(e => e.Status)
+                .HasColumnType("enum('S','P','R')")
+                .HasComment("SOLICITADO = S\nPAGO = P\nRECUSADO = R")
+                .HasColumnName("status");
+
+            entity.Property(e => e.IdEntregador)
+                .HasColumnName("idEntregador");
+
+            entity.Property(e => e.IdDadosBancario)
+                .HasColumnName("idDadosBancario");
+
+            entity.HasOne(d => d.IdEntregadorNavigation)
+                .WithMany()
+                .HasForeignKey(d => d.IdEntregador)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_Repasse_Pessoa1");
+
+            entity.HasOne(d => d.IdDadosBancarioNavigation)
+                .WithMany()
+                .HasForeignKey(d => d.IdDadosBancario)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_Repasse_DadosBancario1");
         });
 
         OnModelCreatingPartial(modelBuilder);
