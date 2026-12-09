@@ -1498,3 +1498,387 @@ body.bipi-auth-page {
         outline: 2px solid Highlight;
     }
 }
+
+/* ==========================================================
+   INÍCIO DO SOLICITANTE
+   ========================================================== */
+
+.bipi-solicitante-home {
+    align-items: flex-start;
+    min-height: 100dvh;
+    padding: 12px;
+}
+
+.bipi-home-shell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 430px;
+    min-height: calc(100dvh - 24px);
+    margin: 0 auto;
+    overflow: hidden;
+    background: var(--bipi-surface);
+    border-radius: 30px;
+    box-shadow: var(--bipi-shadow);
+}
+
+.bipi-home-shell::before {
+    position: absolute;
+    top: 0;
+    right: 24px;
+    left: 24px;
+    height: 4px;
+    background: var(--bipi-orange);
+    border-radius: 0 0 5px 5px;
+    content: "";
+}
+
+.bipi-home-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 22px 0;
+}
+
+.bipi-home-greeting {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.bipi-home-greeting > span {
+    color: var(--bipi-gray);
+    font-size: 11px;
+}
+
+.bipi-home-greeting strong {
+    color: var(--bipi-dark);
+    font-size: 15px;
+    line-height: 1.2;
+}
+
+.bipi-home-avatar {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    background: var(--bipi-orange);
+    border-radius: 50%;
+}
+
+.bipi-home-main {
+    flex: 1 0 auto;
+    padding: 28px 20px 20px;
+}
+
+.bipi-home-welcome h1 {
+    margin: 0;
+    color: var(--bipi-dark);
+    font-size: clamp(32px, 9vw, 40px);
+    font-weight: 900;
+    letter-spacing: -1.5px;
+    line-height: 1.04;
+}
+
+.bipi-home-welcome h1 span {
+    color: var(--bipi-orange);
+}
+
+.bipi-home-welcome p {
+    margin: 9px 0 20px;
+    color: var(--bipi-gray);
+    font-size: 13px;
+}
+
+.bipi-home-mode {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    margin: 0 0 14px;
+    padding: 4px;
+    background: #f0f1f3;
+    border: 0;
+    border-radius: 14px;
+}
+
+.bipi-home-mode label {
+    position: relative;
+    min-width: 0;
+    margin: 0;
+    cursor: pointer;
+}
+
+.bipi-home-mode input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.bipi-home-mode label span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    gap: 7px;
+    color: #8993a5;
+    font-size: 12px;
+    font-weight: 800;
+    border-radius: 11px;
+    transition: color var(--bipi-transition), background var(--bipi-transition), box-shadow var(--bipi-transition);
+}
+
+.bipi-home-mode label span svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.bipi-home-mode input:checked + span {
+    color: var(--bipi-orange);
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(23, 23, 23, .1);
+}
+
+.bipi-home-mode input:focus-visible + span {
+    outline: 3px solid var(--bipi-focus);
+    outline-offset: 2px;
+}
+
+.bipi-home-route {
+    margin-bottom: 14px;
+    padding: 14px;
+    background: #fff;
+    border: 1px solid #eceef1;
+    border-radius: 16px;
+}
+
+.bipi-home-route-point {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 38px;
+}
+
+.bipi-home-route-point > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bipi-home-route-point strong {
+    color: #455064;
+    font-size: 12px;
+}
+
+.bipi-home-route-point div span {
+    color: var(--bipi-gray-light);
+    font-size: 11px;
+}
+
+.bipi-home-pin,
+.bipi-home-empty-icon {
+    display: grid;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    color: #657187;
+    background: #f0f1f3;
+    border-radius: 50%;
+}
+
+.bipi-home-pin-origin {
+    color: var(--bipi-orange);
+    background: var(--bipi-orange-soft);
+}
+
+.bipi-home-pin svg,
+.bipi-home-empty-icon svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.bipi-home-route-line {
+    height: 18px;
+    margin: 0 0 0 16px;
+    border-left: 2px dotted #cbd1db;
+}
+
+.bipi-home-primary-action,
+.bipi-home-track-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 50px;
+    gap: 9px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: background var(--bipi-transition), color var(--bipi-transition), transform var(--bipi-transition);
+}
+
+.bipi-home-primary-action {
+    color: #fff;
+    background: var(--bipi-orange);
+}
+
+.bipi-home-primary-action:hover {
+    color: #fff;
+    background: var(--bipi-orange-hover);
+    transform: translateY(-1px);
+}
+
+.bipi-home-track-action {
+    margin-top: 10px;
+    color: var(--bipi-orange);
+    background: #fff;
+    border: 1px solid var(--bipi-orange);
+}
+
+.bipi-home-track-action:hover {
+    color: var(--bipi-orange-hover);
+    background: var(--bipi-orange-soft);
+}
+
+.bipi-home-primary-action svg,
+.bipi-home-track-action svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.bipi-home-recent {
+    margin-top: 23px;
+}
+
+.bipi-home-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.bipi-home-section-heading h2 {
+    margin: 0;
+    color: var(--bipi-dark);
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.bipi-home-section-heading a {
+    color: var(--bipi-orange);
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.bipi-home-empty-state {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 12px;
+    background: #fff;
+    border: 1px solid #eceef1;
+    border-radius: 14px;
+}
+
+.bipi-home-empty-icon {
+    flex-basis: 32px;
+    width: 32px;
+    height: 32px;
+    color: var(--bipi-orange);
+    background: var(--bipi-orange-soft);
+}
+
+.bipi-home-empty-state p {
+    margin: 0;
+    color: #596579;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.bipi-home-empty-state a,
+.bipi-home-secondary-link {
+    color: var(--bipi-orange);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.bipi-home-secondary-link {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: 12px;
+}
+
+.bipi-home-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    min-height: 62px;
+    padding: 7px 10px 5px;
+    background: #fff;
+    border-top: 1px solid #eceef1;
+}
+
+.bipi-home-bottom-nav a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 46px;
+    color: #8993a5;
+    font-size: 10px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.bipi-home-bottom-nav a[aria-current="page"] {
+    color: var(--bipi-orange);
+}
+
+.bipi-home-bottom-nav svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+}
+
+@media (max-width: 480px) {
+    .bipi-solicitante-home {
+        min-height: 100dvh;
+        padding: 8px;
+    }
+
+    .bipi-home-shell {
+        min-height: calc(100dvh - 16px);
+        border-radius: 28px;
+    }
+
+    .bipi-home-main {
+        padding-inline: 18px;
+    }
+}
