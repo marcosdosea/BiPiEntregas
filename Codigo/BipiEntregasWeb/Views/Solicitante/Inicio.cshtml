@@ -1,15 +1,148 @@
 @{
-    ViewData["Title"] = "Área do solicitante";
+    ViewData["Title"] = "Início";
+    ViewData["AuthPage"] = true;
+
+    var nome = User.Identity?.Name;
+    var primeiroNome = string.IsNullOrWhiteSpace(nome)
+        ? "Solicitante"
+        : nome.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+    var inicial = primeiroNome[..1].ToUpperInvariant();
 }
 
-<h1>Área do solicitante</h1>
-<p>Olá, @User.Identity?.Name.</p>
-<a asp-controller="SolicitacaoEntrega" asp-action="Acompanhar" class="btn btn-outline-primary">Acompanhar entregas</a>
-@if (User.IsInRole("Entregador"))
-{
-    <a asp-controller="Entregador" asp-action="SolicitacoesDisponiveis" class="btn btn-link">Solicitações disponíveis</a>
-}
-else
-{
-    <a asp-controller="Entregador" asp-action="ConcluirCadastro" class="btn btn-link">Solicitar perfil de entregador</a>
+<div class="bipi-auth bipi-solicitante-home">
+    <div class="bipi-home-shell">
+        <header class="bipi-home-header">
+            <div class="bipi-home-greeting">
+                <span>Olá, seja bem-vindo</span>
+                <strong>@primeiroNome <span aria-hidden="true">👋</span></strong>
+            </div>
+            <div class="bipi-home-avatar" aria-label="Usuário @primeiroNome">@inicial</div>
+        </header>
+
+        <main class="bipi-home-main">
+            <section class="bipi-home-welcome" aria-labelledby="bipi-home-title">
+                <h1 id="bipi-home-title">BiPou,<br /><span>Chegou!</span></h1>
+                <p>O que você quer fazer hoje?</p>
+            </section>
+
+            <fieldset class="bipi-home-mode" aria-label="Tipo de solicitação">
+                <label>
+                    <input type="radio" name="tipoSolicitacao" value="enviar" checked />
+                    <span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>
+                        Enviar
+                    </span>
+                </label>
+                <label>
+                    <input type="radio" name="tipoSolicitacao" value="receber" />
+                    <span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5" /><path d="M5 17v3h14v-3" /></svg>
+                        Receber
+                    </span>
+                </label>
+            </fieldset>
+
+            <section class="bipi-home-route" aria-label="Como funciona a entrega">
+                <div class="bipi-home-route-point">
+                    <span class="bipi-home-pin bipi-home-pin-origin" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" focusable="false"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg>
+                    </span>
+                    <div>
+                        <strong id="bipi-home-origin-title">Local de coleta</strong>
+                        <span id="bipi-home-origin-description">Informe a origem da encomenda</span>
+                    </div>
+                </div>
+                <div class="bipi-home-route-line" aria-hidden="true"></div>
+                <div class="bipi-home-route-point">
+                    <span class="bipi-home-pin" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" focusable="false"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg>
+                    </span>
+                    <div>
+                        <strong id="bipi-home-destination-title">Local de destino</strong>
+                        <span id="bipi-home-destination-description">Escolha para onde enviar</span>
+                    </div>
+                </div>
+            </section>
+
+            <a asp-controller="SolicitacaoEntrega"
+               asp-action="Create"
+               class="bipi-home-primary-action"
+               id="bipi-home-request-action">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>
+                <span>Solicitar entrega</span>
+            </a>
+
+            <a asp-controller="SolicitacaoEntrega"
+               asp-action="Acompanhar"
+               class="bipi-home-track-action">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /><path d="M8 2 5 5M16 2l3 3" /></svg>
+                Acompanhar entregas
+            </a>
+
+            <section class="bipi-home-recent" aria-labelledby="bipi-home-recent-title">
+                <div class="bipi-home-section-heading">
+                    <h2 id="bipi-home-recent-title">Acompanhe seus pedidos</h2>
+                    <a asp-controller="SolicitacaoEntrega" asp-action="Acompanhar">Ver todos</a>
+                </div>
+                <div class="bipi-home-empty-state">
+                    <span class="bipi-home-empty-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                    </span>
+                    <p>Consulte o status e os detalhes das suas solicitações na lista de entregas.</p>
+                </div>
+            </section>
+
+            @if (User.IsInRole("Entregador"))
+            {
+                <a asp-controller="Entregador" asp-action="SolicitacoesDisponiveis" class="bipi-home-secondary-link">Solicitações disponíveis para entregar</a>
+            }
+            else
+            {
+                <a asp-controller="Entregador" asp-action="ConcluirCadastro" class="bipi-home-secondary-link">Solicitar perfil de entregador</a>
+            }
+        </main>
+
+        <nav class="bipi-home-bottom-nav" aria-label="Navegação do solicitante">
+            <a asp-controller="Solicitante" asp-action="Inicio" aria-current="page">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" /></svg>
+                <span>Início</span>
+            </a>
+            <a asp-controller="SolicitacaoEntrega" asp-action="Acompanhar">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h11v11H3zM14 11h4l3 3v4h-7z" /><circle cx="7.5" cy="19" r="1.5" /><circle cx="17.5" cy="19" r="1.5" /></svg>
+                <span>Entregas</span>
+            </a>
+            <a asp-controller="Historico" asp-action="Index">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></svg>
+                <span>Histórico</span>
+            </a>
+        </nav>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const tipoSolicitacao = document.querySelectorAll('input[name="tipoSolicitacao"]');
+            const tituloOrigem = document.getElementById("bipi-home-origin-title");
+            const descricaoOrigem = document.getElementById("bipi-home-origin-description");
+            const tituloDestino = document.getElementById("bipi-home-destination-title");
+            const descricaoDestino = document.getElementById("bipi-home-destination-description");
+            const textoAcao = document.querySelector("#bipi-home-request-action span");
+
+            tipoSolicitacao.forEach(function (opcao) {
+                opcao.addEventListener("change", function () {
+                    const receber = this.value === "receber";
+                    tituloOrigem.textContent = receber ? "Seu endereço" : "Local de coleta";
+                    descricaoOrigem.textContent = receber
+                        ? "Onde você vai receber a encomenda"
+                        : "Informe a origem da encomenda";
+                    tituloDestino.textContent = "Local de destino";
+                    descricaoDestino.textContent = receber
+                        ? "Informe de onde a encomenda será enviada"
+                        : "Escolha para onde enviar";
+                    textoAcao.textContent = receber ? "Solicitar coleta" : "Solicitar entrega";
+                });
+            });
+        });
+    </script>
 }

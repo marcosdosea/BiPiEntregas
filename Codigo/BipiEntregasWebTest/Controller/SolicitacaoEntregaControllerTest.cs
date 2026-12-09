@@ -109,7 +109,9 @@ public class SolicitacaoEntregaControllerTests
 
         // Assert
         var view = Assert.IsInstanceOfType<ViewResult>(resultado);
-        Assert.AreEqual("Acompanhar", view.ViewName);
+        Assert.AreEqual(
+            "~/Views/AcompanharEntrega/Acompanhar.cshtml",
+            view.ViewName);
 
         var entregas =
             Assert.IsInstanceOfType<List<SolicitacaoEntregaViewModel>>(
@@ -216,7 +218,9 @@ public class SolicitacaoEntregaControllerTests
 
         // Assert
         var view = Assert.IsInstanceOfType<ViewResult>(resultado);
-        Assert.AreEqual("AcompanharDetalhes", view.ViewName);
+        Assert.AreEqual(
+            "~/Views/AcompanharEntrega/AcompanharDetalhes.cshtml",
+            view.ViewName);
 
         var model = Assert.IsInstanceOfType<SolicitacaoEntregaViewModel>(
             view.Model);

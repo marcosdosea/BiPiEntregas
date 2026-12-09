@@ -249,7 +249,9 @@ namespace BipiEntregasWeb.Controllers
             var model = _mapper
                 .Map<List<SolicitacaoEntregaViewModel>>(solicitacoes);
 
-            return View("Acompanhar", model);
+            return View(
+                "~/Views/AcompanharEntrega/Acompanhar.cshtml",
+                model);
         }
 
         // CSU05 - Consultar detalhes de uma entrega
@@ -286,7 +288,9 @@ namespace BipiEntregasWeb.Controllers
             var model = _mapper
                 .Map<SolicitacaoEntregaViewModel>(solicitacao);
 
-            return View("AcompanharDetalhes", model);
+            return View(
+                "~/Views/AcompanharEntrega/AcompanharDetalhes.cshtml",
+                model);
         }
     }
 }
