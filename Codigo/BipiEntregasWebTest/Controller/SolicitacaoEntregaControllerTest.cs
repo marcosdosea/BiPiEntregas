@@ -7,6 +7,10 @@ using Core.Service;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
+using System.Security.Claims;
+using System.Text.Json;
 
 namespace BipiEntregasWeb.Controllers.Tests;
 
@@ -48,6 +52,82 @@ public class SolicitacaoEntregaControllerTests
                 Session = sessao
             }
         };
+    }
+
+    [TestMethod]
+    public async Task ConfirmacaoRejeitaAlteracaoDaRotaEGravaUmaVezPorCotacao()
+    {
+        AutenticarSolicitante();
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var dados = new ConfirmacaoEntregaViewModel
+        {
+            RuaOrigem = "Rua das Flores", NumeroOrigem = "120", BairroOrigem = "Centro",
+            CidadeOrigem = "Aracaju", CepOrigem = "49000000",
+            RuaDestino = "Rua da Praia", NumeroDestino = "50", BairroDestino = "Praia",
+            CidadeDestino = "Aracaju", CepDestino = "49000001",
+            TamanhoAproximado = "Pequeno", DescricaoItem = "Caixa",
+            FaixaPeso = "1a5", MetodoPagamento = "P"
+        };
+        var rota = new ResultadoRota(6.75m, 18);
+        var roteamento = new Mock<IRoteamentoService>();
+        roteamento.Setup(r => r.CalcularRotaAsync(It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<CancellationToken>())).ReturnsAsync(rota);
+        var cotacao = CriarControllerCotacao(roteamento);
+        serviceMock.Setup(s => s.CalcularEntrega(rota.DistanciaKm, "Pequeno", false))
+            .Returns((14.13m, 2.83m, 11.30m));
+        serviceMock.Setup(s => s.Confirmar(It.IsAny<Solicitacaoentrega>(), rota, 14.13m, "P"))
+            .Returns(42u);
+        controller.Url = Mock.Of<IUrlHelper>();
+
+        var resposta = await cotacao.Calcular(dados.DadosCotados(), cache, CancellationToken.None);
+        var json = Assert.IsInstanceOfType<JsonResult>(resposta);
+        var codigo = JsonSerializer.SerializeToElement(json.Value).GetProperty("codigo").GetGuid();
+        var confirmacao = dados with { CodigoCotacao = codigo };
+
+        Assert.IsInstanceOfType<ConflictObjectResult>(
+            controller.Create(confirmacao with { NumeroOrigem = "121" }, cache));
+        Assert.IsInstanceOfType<ConflictObjectResult>(
+            controller.Create(confirmacao with { CodigoCotacao = Guid.NewGuid() }, cache));
+        Assert.IsInstanceOfType<JsonResult>(controller.Create(confirmacao, cache));
+        Assert.IsInstanceOfType<JsonResult>(controller.Create(confirmacao, cache));
+
+        serviceMock.Verify(s => s.Confirmar(It.Is<Solicitacaoentrega>(e =>
+            e.IdSolicitante == 7 && e.NumeroOrigem == "120" && e.Dimensoes == "Pequeno"),
+            rota, 14.13m, "P"), Times.Once);
+        serviceMock.Verify(s => s.Confirmar(It.IsAny<Solicitacaoentrega>(),
+            It.IsAny<ResultadoRota>(), It.IsAny<decimal>(), It.IsAny<string>()), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task CotacaoSemRotaRetorna503SemCalcularFrete()
+    {
+        AutenticarSolicitante();
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var roteamento = new Mock<IRoteamentoService>();
+        roteamento.Setup(r => r.CalcularRotaAsync(It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<CancellationToken>())).ThrowsAsync(new HttpRequestException());
+
+        var resultado = await CriarControllerCotacao(roteamento).Calcular(
+            new CotacaoEntregaViewModel { TamanhoAproximado = "Pequeno" },
+            cache, CancellationToken.None);
+
+        Assert.AreEqual(503, Assert.IsInstanceOfType<ObjectResult>(resultado).StatusCode);
+        serviceMock.Verify(s => s.CalcularEntrega(It.IsAny<decimal>(), It.IsAny<string>(),
+            It.IsAny<bool>()), Times.Never);
+    }
+
+    private CotacaoEntregaController CriarControllerCotacao(Mock<IRoteamentoService> roteamento) =>
+        new(roteamento.Object, serviceMock.Object, NullLogger<CotacaoEntregaController>.Instance)
+        {
+            ControllerContext = controller.ControllerContext
+        };
+
+    private void AutenticarSolicitante()
+    {
+        sessao.SetInt32("IdPessoa", 7);
+        sessao.SetString("PerfilAtivo", "S");
+        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
+            new[] { new Claim(ClaimTypes.NameIdentifier, "7") }, "Teste"));
     }
 
     [TestMethod]

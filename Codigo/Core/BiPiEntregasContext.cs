@@ -200,7 +200,7 @@ public partial class BiPiEntregasContext : DbContext
                 .HasColumnName("tipo");
 
             entity.Property(e => e.Valor)
-                .HasPrecision(10)
+                .HasPrecision(10, 2)
                 .HasColumnName("valor");
 
             entity.HasOne(d => d.IdSolicitacaoEntregaNavigation)
@@ -426,7 +426,7 @@ public partial class BiPiEntregasContext : DbContext
                 .HasColumnName("status");
 
             entity.Property(e => e.ValorFrete)
-                .HasPrecision(10)
+                .HasPrecision(10, 2)
                 .HasColumnName("valorFrete");
 
             entity.HasOne(d => d.IdEntregadorNavigation)

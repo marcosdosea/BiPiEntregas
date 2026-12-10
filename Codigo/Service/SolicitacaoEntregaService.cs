@@ -24,27 +24,59 @@ namespace Service
         private const decimal TAXA_BASE_FRETE = 10.00m;
         private const decimal VALOR_POR_KG = 2.50m;
 
-        public SolicitacaoEntregaService(BiPiEntregasContext context)
+        public SolicitacaoEntregaService(
+            BiPiEntregasContext context)
         {
             _context = context;
         }
 
-        // CSU01 - Criar solicitação
+        // ==========================================
+        // CSU01 - CRIAR SOLICITAÇÃO
+        // ==========================================
+
         public uint Create(Solicitacaoentrega solicitacaoEntrega)
         {
-            solicitacaoEntrega.Status = STATUS_PENDENTE;
-            solicitacaoEntrega.DataCriacao = DateTime.Now;
-            solicitacaoEntrega.IdEntregador = null;
-            solicitacaoEntrega.ValorFrete =
-                CalculateShipping(solicitacaoEntrega.Peso);
-
-            _context.Solicitacaoentregas.Add(solicitacaoEntrega);
-            _context.SaveChanges();
-
-            return solicitacaoEntrega.Id;
+            solicitacaoEntrega.ValorFrete = CalculateShipping(solicitacaoEntrega.Peso);
+            return GravarSolicitacao(solicitacaoEntrega);
         }
 
-        // CSU01 - Cancelar solicitação pendente
+        public uint Confirmar(Solicitacaoentrega solicitacao, ResultadoRota rota,
+            decimal valorCotado, string metodoPagamento)
+        {
+            var frete = CalcularEntrega(rota.DistanciaKm, solicitacao.Dimensoes, pico: false).Total;
+            if (frete != valorCotado)
+                throw new InvalidOperationException("O frete mudou. Calcule a rota novamente.");
+
+            if (metodoPagamento is not ("P" or "C"))
+                throw new ArgumentException("Selecione Pix ou cartão.", nameof(metodoPagamento));
+
+            solicitacao.ValorFrete = frete;
+            solicitacao.Pagamentos.Add(new Pagamento
+            {
+                Tipo = metodoPagamento,
+                Valor = frete,
+                Status = "P"
+            });
+
+            return GravarSolicitacao(solicitacao);
+        }
+
+        private uint GravarSolicitacao(Solicitacaoentrega solicitacao)
+        {
+            solicitacao.Status = STATUS_PENDENTE;
+            solicitacao.DataCriacao = DateTime.Now;
+            solicitacao.IdEntregador = null;
+
+            _context.Solicitacaoentregas.Add(solicitacao);
+            _context.SaveChanges();
+
+            return solicitacao.Id;
+        }
+
+        // ==========================================
+        // CSU01 - CANCELAR SOLICITAÇÃO
+        // ==========================================
+
         public void Delete(uint id)
         {
             var solicitacaoEntrega =
@@ -63,7 +95,10 @@ namespace Service
             }
         }
 
-        // CSU01 - Editar solicitação
+        // ==========================================
+        // CSU01 - EDITAR SOLICITAÇÃO
+        // ==========================================
+
         public void Edit(Solicitacaoentrega solicitacaoEntrega)
         {
             if (solicitacaoEntrega.Status != STATUS_PENDENTE)
@@ -72,6 +107,8 @@ namespace Service
                     "Só é possível alterar solicitações aguardando entregador.");
             }
 
+            // Temporário: mantém a compatibilidade
+            // com a regra antiga do projeto.
             solicitacaoEntrega.ValorFrete =
                 CalculateShipping(solicitacaoEntrega.Peso);
 
@@ -79,13 +116,15 @@ namespace Service
             _context.SaveChanges();
         }
 
-        // Consulta geral por ID - compatibilidade
+        // ==========================================
+        // CONSULTAS GERAIS
+        // ==========================================
+
         public Solicitacaoentrega? Get(uint id)
         {
             return _context.Solicitacaoentregas.Find(id);
         }
 
-        // Consulta geral - compatibilidade com Controller e testes
         public IEnumerable<Solicitacaoentrega> GetAll()
         {
             return _context.Solicitacaoentregas
@@ -93,7 +132,10 @@ namespace Service
                 .ToList();
         }
 
-        // CSU05 - Consultar entregas de um solicitante
+        // ==========================================
+        // CSU05 - ENTREGAS DO SOLICITANTE
+        // ==========================================
+
         public IEnumerable<Solicitacaoentrega> GetBySolicitante(
             uint idSolicitante)
         {
@@ -104,8 +146,6 @@ namespace Service
                 .ToList();
         }
 
-        // CSU05 - Consultar detalhes de uma entrega
-        // pertencente ao solicitante informado
         public Solicitacaoentrega? GetByIdAndSolicitante(
             uint idSolicitacao,
             uint idSolicitante)
@@ -117,34 +157,51 @@ namespace Service
                     s.IdSolicitante == idSolicitante);
         }
 
-        public IEnumerable<Solicitacaoentrega> GetPendingForDelivery(uint idEntregador)
+        // ==========================================
+        // ENTREGAS DISPONÍVEIS AO ENTREGADOR
+        // ==========================================
+
+        public IEnumerable<Solicitacaoentrega>
+            GetPendingForDelivery(uint idEntregador)
         {
             EnsureApprovedDeliveryProfile(idEntregador);
 
             return _context.Solicitacaoentregas
                 .AsNoTracking()
-                .Where(s => s.Status == STATUS_PENDENTE && s.IdEntregador == null)
+                .Where(s =>
+                    s.Status == STATUS_PENDENTE &&
+                    s.IdEntregador == null)
                 .OrderBy(s => s.DataCriacao)
                 .ToList();
         }
 
-        public void AcceptDeliveryRequest(uint idSolicitacao, uint idEntregador)
+        // ==========================================
+        // ACEITAR SOLICITAÇÃO
+        // ==========================================
+
+        public void AcceptDeliveryRequest(
+            uint idSolicitacao,
+            uint idEntregador)
         {
             if (idSolicitacao == 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(idSolicitacao));
+                throw new ArgumentOutOfRangeException(
+                    nameof(idSolicitacao));
             }
 
             EnsureApprovedDeliveryProfile(idEntregador);
 
-            var solicitacao = _context.Solicitacaoentregas.Find(idSolicitacao);
+            var solicitacao =
+                _context.Solicitacaoentregas.Find(idSolicitacao);
 
             if (solicitacao == null)
             {
-                throw new KeyNotFoundException("Solicitação não encontrada.");
+                throw new KeyNotFoundException(
+                    "Solicitação não encontrada.");
             }
 
-            if (solicitacao.Status != STATUS_PENDENTE || solicitacao.IdEntregador != null)
+            if (solicitacao.Status != STATUS_PENDENTE ||
+                solicitacao.IdEntregador != null)
             {
                 throw new InvalidOperationException(
                     "Esta solicitação não está mais disponível.");
@@ -156,11 +213,17 @@ namespace Service
             _context.SaveChanges();
         }
 
-        private void EnsureApprovedDeliveryProfile(uint idEntregador)
+        // ==========================================
+        // VALIDAR PERFIL DO ENTREGADOR
+        // ==========================================
+
+        private void EnsureApprovedDeliveryProfile(
+            uint idEntregador)
         {
             if (idEntregador == 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(idEntregador));
+                throw new ArgumentOutOfRangeException(
+                    nameof(idEntregador));
             }
 
             var possuiPerfilEntregadorAtivo =
@@ -175,17 +238,18 @@ namespace Service
                     p.Papel == "E" &&
                     p.Status == "A");
 
-            if (!possuiPerfilEntregadorAtivo && !cadastroAntigoAtivo)
+            if (!possuiPerfilEntregadorAtivo &&
+                !cadastroAntigoAtivo)
             {
                 throw new InvalidOperationException(
                     "É necessário possuir um perfil de entregador aprovado.");
             }
         }
 
-        // CSU06 - CONSULTAR HISTÓRICO DE ENTREGAS
+        // ==========================================
+        // CSU06 - HISTÓRICO DE ENTREGAS
+        // ==========================================
 
-        // Consulta o histórico de um Solicitante ou Entregador.
-        // Permite filtrar por período e status.
         public IEnumerable<Solicitacaoentrega> GetHistory(
             uint idPessoa,
             string perfil,
@@ -193,9 +257,10 @@ namespace Service
             DateTime? dataFim = null,
             string? status = null)
         {
-            var query = CreateHistoryQuery(idPessoa, perfil);
+            var query = CreateHistoryQuery(
+                idPessoa,
+                perfil);
 
-            // Verifica se o período informado é válido.
             if (dataInicio.HasValue &&
                 dataFim.HasValue &&
                 dataInicio.Value.Date > dataFim.Value.Date)
@@ -204,7 +269,7 @@ namespace Service
                     "A data inicial não pode ser posterior à data final.");
             }
 
-            // Filtra pela data inicial.
+            // Filtro pela data inicial
             if (dataInicio.HasValue)
             {
                 var inicio = dataInicio.Value.Date;
@@ -213,7 +278,7 @@ namespace Service
                     s.DataCriacao >= inicio);
             }
 
-            // Filtra pela data final, incluindo o dia inteiro.
+            // Filtro pela data final
             if (dataFim.HasValue)
             {
                 var fim = dataFim.Value.Date;
@@ -227,7 +292,7 @@ namespace Service
                 }
             }
 
-            // Filtra pelo status, quando informado.
+            // Filtro pelo status
             if (!string.IsNullOrWhiteSpace(status))
             {
                 var statusNormalizado =
@@ -245,15 +310,16 @@ namespace Service
                     s.Status == statusNormalizado);
             }
 
-            // Retorna as entregas mais recentes primeiro.
             return query
                 .OrderByDescending(s => s.DataCriacao)
                 .ThenByDescending(s => s.Id)
                 .ToList();
         }
 
-        // Consulta os detalhes de uma entrega do histórico,
-        // respeitando o usuário e seu perfil.
+        // ==========================================
+        // CSU06 - DETALHES DO HISTÓRICO
+        // ==========================================
+
         public Solicitacaoentrega? GetHistoryDetails(
             uint idSolicitacao,
             uint idPessoa,
@@ -269,11 +335,14 @@ namespace Service
                     s.Id == idSolicitacao);
         }
 
-        // Método auxiliar compartilhado pelas consultas do CSU06.
-        // Restringe os registros ao usuário informado.
-        private IQueryable<Solicitacaoentrega> CreateHistoryQuery(
-            uint idPessoa,
-            string perfil)
+        // ==========================================
+        // CONSULTA AUXILIAR DO HISTÓRICO
+        // ==========================================
+
+        private IQueryable<Solicitacaoentrega>
+            CreateHistoryQuery(
+                uint idPessoa,
+                string perfil)
         {
             if (idPessoa == 0)
             {
@@ -281,7 +350,6 @@ namespace Service
                     nameof(idPessoa));
             }
 
-            // Apenas entregas em estados finais.
             var query = _context.Solicitacaoentregas
                 .AsNoTracking()
                 .Where(s =>
@@ -290,11 +358,9 @@ namespace Service
 
             return perfil?.Trim().ToUpperInvariant() switch
             {
-                // Histórico do Solicitante.
                 "S" => query.Where(s =>
                     s.IdSolicitante == idPessoa),
 
-                // Histórico do Entregador.
                 "E" => query.Where(s =>
                     s.IdEntregador == idPessoa),
 
@@ -304,7 +370,88 @@ namespace Service
             };
         }
 
-        // CSU01 - CALCULAR FRETE
+        // ==========================================
+        // CSU01 - NOVO CÁLCULO DO FRETE
+        // ==========================================
+        // Regra:
+        // Taxa base: R$ 4,00
+        // Por km: R$ 1,50
+        // Pequeno: R$ 0,00
+        // Médio: R$ 3,00
+        // Grande: R$ 6,00
+        // Horário de pico: +30%
+        // Frete mínimo: R$ 7,00
+        // Comissão da plataforma: 20%
+
+        public (
+            decimal Total,
+            decimal Aplicativo,
+            decimal Entregador
+        ) CalcularEntrega(
+            decimal distanciaKm,
+            string tamanho,
+            bool pico)
+        {
+            if (distanciaKm < 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(distanciaKm),
+                    "A distância não pode ser negativa.");
+            }
+
+            decimal adicionalTamanho =
+                tamanho?.Trim().ToLowerInvariant() switch
+                {
+                    "pequeno" => 0m,
+                    "medio" or "médio" => 3m,
+                    "grande" => 6m,
+                    "extragrande" => 9m,
+
+                    _ => throw new ArgumentException(
+                        "Tamanho de embalagem inválido.")
+                };
+
+            const decimal taxaBase = 4.00m;
+            const decimal valorPorKm = 1.50m;
+            const decimal freteMinimo = 7.00m;
+            const decimal percentualComissao = 0.20m;
+
+            decimal total =
+                taxaBase +
+                (distanciaKm * valorPorKm) +
+                adicionalTamanho;
+
+            if (pico)
+            {
+                total *= 1.30m;
+            }
+
+            total = Math.Max(total, freteMinimo);
+
+            total = Math.Round(
+                total,
+                2,
+                MidpointRounding.AwayFromZero);
+
+            decimal aplicativo = Math.Round(
+                total * percentualComissao,
+                2,
+                MidpointRounding.AwayFromZero);
+
+            decimal entregador = total - aplicativo;
+
+            return (
+                Total: total,
+                Aplicativo: aplicativo,
+                Entregador: entregador
+            );
+        }
+
+        // ==========================================
+        // CÁLCULO ANTIGO DO FRETE
+        // ==========================================
+        // Mantido para compatibilidade temporária
+        // com Create, Edit e outros métodos existentes.
 
         public decimal CalculateShipping(decimal peso)
         {
@@ -316,20 +463,31 @@ namespace Service
             }
 
             return Math.Round(
-                TAXA_BASE_FRETE + (peso * VALOR_POR_KG), 2);
+                TAXA_BASE_FRETE +
+                (peso * VALOR_POR_KG),
+                2);
         }
 
-        // CSU05 - Avaliar entrega
-        // Pendente de estrutura no banco de dados
-        public void Assess(uint id, byte nota, string? comentario)
+        // ==========================================
+        // CSU05 - AVALIAR ENTREGA
+        // ==========================================
+
+        public void Assess(
+            uint id,
+            byte nota,
+            string? comentario)
         {
             throw new NotImplementedException(
                 "Avaliação ainda não disponível: faltam as colunas no banco de dados.");
         }
 
-        // CSU05 - Reportar problema
-        // Pendente de estrutura no banco de dados
-        public void ReportProblem(uint id, string descricao)
+        // ==========================================
+        // CSU05 - REPORTAR PROBLEMA
+        // ==========================================
+
+        public void ReportProblem(
+            uint id,
+            string descricao)
         {
             throw new NotImplementedException(
                 "Registro de problema ainda não disponível: falta a coluna no banco de dados.");

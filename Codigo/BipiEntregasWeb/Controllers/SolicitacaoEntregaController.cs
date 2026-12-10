@@ -1,18 +1,22 @@
-﻿using AutoMapper;
+﻿
+using AutoMapper;
 using BipiEntregasWeb.Models;
 using Core.Service;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Core;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using System.Security.Claims;
+using Core;
 
 namespace BipiEntregasWeb.Controllers
 {
     public class SolicitacaoEntregaController : Controller
     {
-        // Controller utiliza os métodos do SolicitacaoEntregaService para consultar,
-        // cadastrar, editar e cancelar solicitações de entrega.
-        // Status, data de criação e valor do frete são definidos pelo Service.
+        // Controller utiliza os métodos do SolicitacaoEntregaService
+        // para consultar, cadastrar, editar e cancelar solicitações.
+        // Status, data de criação e frete são definidos pelo Service.
 
         private readonly ISolicitacaoEntregaService _solicitacaoEntregaService;
         private readonly IMapper _mapper;
@@ -52,62 +56,124 @@ namespace BipiEntregasWeb.Controllers
             return View(solicitacaoEntregaViewModel);
         }
 
-        // GET: SolicitacaoEntregaController/Create
+        // ==========================================
+        // CSU01 - CRIAR SOLICITAÇÃO DE ENTREGA
+        // GET
+        // ==========================================
+
+        [HttpGet]
+        [Authorize(Roles = "Solicitante")]
         public ActionResult Create()
         {
-            var solicitacaoEntregaViewModel = new SolicitacaoEntregaViewModel();
+            var idPessoa = HttpContext.Session.GetInt32("IdPessoa");
+
+            if (idPessoa == null || idPessoa <= 0)
+            {
+                return RedirectToAction("Login", "Pessoa");
+            }
+
+            if (HttpContext.Session.GetString("PerfilAtivo") != "S")
+            {
+                return StatusCode(403);
+            }
+
+            // Confere se o ID da sessão corresponde
+            // à identidade autenticada por cookie.
+            if (!uint.TryParse(
+                    User.FindFirstValue(ClaimTypes.NameIdentifier),
+                    out uint idAutenticado) ||
+                idAutenticado != (uint)idPessoa.Value)
+            {
+                return StatusCode(403);
+            }
+
+            var solicitacaoEntregaViewModel =
+                new SolicitacaoEntregaViewModel();
 
             return View(solicitacaoEntregaViewModel);
         }
 
-        // POST: SolicitacaoEntregaController/Create
+        // ==========================================
+        // CSU01 - CRIAR SOLICITAÇÃO DE ENTREGA
+        // POST
+        // ==========================================
+
         [HttpPost]
+        [Authorize(Roles = "Solicitante")]
         [ValidateAntiForgeryToken]
-        public ActionResult Create(SolicitacaoEntregaViewModel solicitacaoEntregaViewModel)
+        public IActionResult Create(
+            ConfirmacaoEntregaViewModel dados,
+            [FromServices] IMemoryCache cotacoes)
         {
-            // O Status é definido automaticamente pelo sistema.
-            // Não é necessário recebê-lo do formulário.
-            ModelState.Remove(nameof(SolicitacaoEntregaViewModel.Status));
+            if (HttpContext.Session.GetString("PerfilAtivo") != "S" ||
+                !uint.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var idSolicitante) ||
+                HttpContext.Session.GetInt32("IdPessoa") is not int idSessao ||
+                idSessao <= 0 || (uint)idSessao != idSolicitante)
+            {
+                return StatusCode(403, new { mensagem = "Entre novamente como solicitante." });
+            }
 
             if (!ModelState.IsValid)
+                return BadRequest(new { mensagem = "Confira os endereços, a embalagem e a forma de pagamento." });
+
+            if (!cotacoes.TryGetValue<CotacaoValidada>(dados.CodigoCotacao, out var cotacao) ||
+                cotacao is null || cotacao.IdSolicitante != idSolicitante ||
+                cotacao.Dados != dados.DadosCotados())
             {
-                return View(solicitacaoEntregaViewModel);
+                return Conflict(new { mensagem = "A cotação venceu ou os dados mudaram. Calcule a rota novamente." });
             }
 
-            var solicitacaoEntrega = new Solicitacaoentrega
+            // Uma cotação confirma uma única solicitação, inclusive em envios simultâneos.
+            lock (cotacao)
             {
-                IdSolicitante = solicitacaoEntregaViewModel.IdSolicitante,
-                RuaOrigem = solicitacaoEntregaViewModel.RuaOrigem,
-                NumeroOrigem = solicitacaoEntregaViewModel.NumeroOrigem,
-                BairroOrigem = solicitacaoEntregaViewModel.BairroOrigem,
-                CidadeOrigem = solicitacaoEntregaViewModel.CidadeOrigem,
-                CepOrigem = solicitacaoEntregaViewModel.CepOrigem,
-                RuaDestino = solicitacaoEntregaViewModel.RuaDestino,
-                NumeroDestino = solicitacaoEntregaViewModel.NumeroDestino,
-                BairroDestino = solicitacaoEntregaViewModel.BairroDestino,
-                CidadeDestino = solicitacaoEntregaViewModel.CidadeDestino,
-                CepDestino = solicitacaoEntregaViewModel.CepDestino,
-                DescricaoItem = solicitacaoEntregaViewModel.DescricaoItem,
-                Peso = solicitacaoEntregaViewModel.Peso,
-                Dimensoes = solicitacaoEntregaViewModel.Dimensoes
-            };
+                if (cotacao.IdSolicitacao.HasValue)
+                    return Json(new { destino = Url.Action(nameof(Acompanhar)) });
 
-            try
-            {
-                _solicitacaoEntregaService.Create(solicitacaoEntrega);
+                var solicitacao = new Solicitacaoentrega
+                {
+                    IdSolicitante = idSolicitante,
+                    RuaOrigem = dados.RuaOrigem.Trim(),
+                    NumeroOrigem = dados.NumeroOrigem.Trim(),
+                    BairroOrigem = dados.BairroOrigem.Trim(),
+                    CidadeOrigem = dados.CidadeOrigem.Trim(),
+                    CepOrigem = dados.CepOrigem,
+                    RuaDestino = dados.RuaDestino.Trim(),
+                    NumeroDestino = dados.NumeroDestino.Trim(),
+                    BairroDestino = dados.BairroDestino.Trim(),
+                    CidadeDestino = dados.CidadeDestino.Trim(),
+                    CepDestino = dados.CepDestino,
+                    DescricaoItem = dados.DescricaoItem.Trim(),
+                    Dimensoes = dados.TamanhoAproximado,
+                    // O esquema exige peso numérico. Registra o limite superior
+                    // da faixa ou o primeiro centésimo acima de 30 kg.
+                    Peso = dados.FaixaPeso switch
+                    {
+                        "ate1" => 1m,
+                        "1a5" => 5m,
+                        "5a15" => 15m,
+                        "15a30" => 30m,
+                        "acima30" => 30.01m,
+                        _ => throw new ArgumentException("Faixa de peso inválida.")
+                    }
+                };
 
-                return RedirectToAction(nameof(Index));
-            }
-            catch (DbUpdateException)
-            {
-                ModelState.AddModelError(
-                    string.Empty,
-                    "Não foi possível cadastrar a solicitação. " +
-                    "Verifique os dados e se o código do solicitante existe.");
-
-                return View(solicitacaoEntregaViewModel);
+                try
+                {
+                    cotacao.IdSolicitacao = _solicitacaoEntregaService.Confirmar(
+                        solicitacao, cotacao.Rota, cotacao.Valor, dados.MetodoPagamento);
+                    return Json(new { destino = Url.Action(nameof(Acompanhar)) });
+                }
+                catch (InvalidOperationException ex)
+                {
+                    return Conflict(new { mensagem = ex.Message });
+                }
+                catch (DbUpdateException)
+                {
+                    return StatusCode(503, new { mensagem = "Não foi possível gravar a solicitação. Tente novamente." });
+                }
             }
         }
+
 
         // GET: SolicitacaoEntregaController/Edit/5
         public ActionResult Edit(uint id)
@@ -137,8 +203,9 @@ namespace BipiEntregasWeb.Controllers
                 return BadRequest();
             }
 
-            // O Status não é editado pelo formulário.
-            ModelState.Remove(nameof(SolicitacaoEntregaViewModel.Status));
+            // O status não é editado pelo formulário.
+            ModelState.Remove(
+                nameof(SolicitacaoEntregaViewModel.Status));
 
             if (!ModelState.IsValid)
             {
@@ -153,23 +220,49 @@ namespace BipiEntregasWeb.Controllers
             }
 
             // O solicitante não é alterado na edição.
-            solicitacaoEntrega.RuaOrigem = solicitacaoEntregaViewModel.RuaOrigem;
-            solicitacaoEntrega.NumeroOrigem = solicitacaoEntregaViewModel.NumeroOrigem;
-            solicitacaoEntrega.BairroOrigem = solicitacaoEntregaViewModel.BairroOrigem;
-            solicitacaoEntrega.CidadeOrigem = solicitacaoEntregaViewModel.CidadeOrigem;
-            solicitacaoEntrega.CepOrigem = solicitacaoEntregaViewModel.CepOrigem;
-            solicitacaoEntrega.RuaDestino = solicitacaoEntregaViewModel.RuaDestino;
-            solicitacaoEntrega.NumeroDestino = solicitacaoEntregaViewModel.NumeroDestino;
-            solicitacaoEntrega.BairroDestino = solicitacaoEntregaViewModel.BairroDestino;
-            solicitacaoEntrega.CidadeDestino = solicitacaoEntregaViewModel.CidadeDestino;
-            solicitacaoEntrega.CepDestino = solicitacaoEntregaViewModel.CepDestino;
-            solicitacaoEntrega.DescricaoItem = solicitacaoEntregaViewModel.DescricaoItem;
-            solicitacaoEntrega.Peso = solicitacaoEntregaViewModel.Peso;
-            solicitacaoEntrega.Dimensoes = solicitacaoEntregaViewModel.Dimensoes;
+            solicitacaoEntrega.RuaOrigem =
+                solicitacaoEntregaViewModel.RuaOrigem;
+
+            solicitacaoEntrega.NumeroOrigem =
+                solicitacaoEntregaViewModel.NumeroOrigem;
+
+            solicitacaoEntrega.BairroOrigem =
+                solicitacaoEntregaViewModel.BairroOrigem;
+
+            solicitacaoEntrega.CidadeOrigem =
+                solicitacaoEntregaViewModel.CidadeOrigem;
+
+            solicitacaoEntrega.CepOrigem =
+                solicitacaoEntregaViewModel.CepOrigem;
+
+            solicitacaoEntrega.RuaDestino =
+                solicitacaoEntregaViewModel.RuaDestino;
+
+            solicitacaoEntrega.NumeroDestino =
+                solicitacaoEntregaViewModel.NumeroDestino;
+
+            solicitacaoEntrega.BairroDestino =
+                solicitacaoEntregaViewModel.BairroDestino;
+
+            solicitacaoEntrega.CidadeDestino =
+                solicitacaoEntregaViewModel.CidadeDestino;
+
+            solicitacaoEntrega.CepDestino =
+                solicitacaoEntregaViewModel.CepDestino;
+
+            solicitacaoEntrega.DescricaoItem =
+                solicitacaoEntregaViewModel.DescricaoItem;
+
+            solicitacaoEntrega.Peso =
+                solicitacaoEntregaViewModel.Peso;
+
+            solicitacaoEntrega.Dimensoes =
+                solicitacaoEntregaViewModel.Dimensoes;
 
             try
             {
-                // Só é permitido enquanto a solicitação aguarda entregador.
+                // Só é permitido enquanto a solicitação
+                // aguarda entregador.
                 _solicitacaoEntregaService.Edit(solicitacaoEntrega);
             }
             catch (InvalidOperationException ex)
@@ -201,7 +294,9 @@ namespace BipiEntregasWeb.Controllers
         // POST: SolicitacaoEntregaController/Delete/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Delete(uint id, IFormCollection collection)
+        public ActionResult Delete(
+            uint id,
+            IFormCollection collection)
         {
             var solicitacaoEntrega = _solicitacaoEntregaService.Get(id);
 
@@ -212,7 +307,8 @@ namespace BipiEntregasWeb.Controllers
 
             try
             {
-                // Cancelamento lógico: altera Status para "CANCELADA".
+                // Cancelamento lógico:
+                // altera Status para "CANCELADA".
                 _solicitacaoEntregaService.Delete(id);
             }
             catch (InvalidOperationException ex)
@@ -220,13 +316,18 @@ namespace BipiEntregasWeb.Controllers
                 ModelState.AddModelError(string.Empty, ex.Message);
 
                 var solicitacaoEntregaViewModel =
-                    _mapper.Map<SolicitacaoEntregaViewModel>(solicitacaoEntrega);
+                    _mapper.Map<SolicitacaoEntregaViewModel>(
+                        solicitacaoEntrega);
 
                 return View(solicitacaoEntregaViewModel);
             }
 
             return RedirectToAction(nameof(Index));
         }
+
+        // ==========================================
+        // CSU05 - ACOMPANHAR ENTREGA
+        // ==========================================
 
         [HttpGet]
         public ActionResult Acompanhar()
