@@ -60,6 +60,43 @@ namespace ServiceTest
             };
         }
 
+        [TestMethod]
+        [DataRow("P")]
+        [DataRow("C")]
+        public void ConfirmarGravaFreteDaRotaEPagamentoPendente(string metodo)
+        {
+            var solicitacao = NovaSolicitacao(0);
+            var rota = new ResultadoRota(6.75m, 18);
+            const decimal valorCotado = 14.13m;
+
+            var id = serviceSolicitacaoEntrega.Confirmar(solicitacao, rota, valorCotado, metodo);
+
+            context.ChangeTracker.Clear();
+            var gravada = context.Solicitacaoentregas.Include(s => s.Pagamentos)
+                .Single(s => s.Id == id);
+            var pagamento = gravada.Pagamentos.Single();
+
+            Assert.AreEqual(valorCotado, gravada.ValorFrete);
+            Assert.AreEqual("PENDENTE", gravada.Status);
+            Assert.AreEqual(valorCotado, pagamento.Valor);
+            Assert.AreEqual(metodo, pagamento.Tipo);
+            Assert.AreEqual("P", pagamento.Status);
+            Assert.IsNull(pagamento.DataPagamento);
+        }
+
+        [TestMethod]
+        public void ConfirmarRejeitaPrecoDiferenteDoCalculado()
+        {
+            var solicitacao = NovaSolicitacao(0);
+            var rota = new ResultadoRota(6.75m, 18);
+
+            Assert.ThrowsExactly<InvalidOperationException>(() =>
+                serviceSolicitacaoEntrega.Confirmar(solicitacao, rota, 11.50m, "P"));
+
+            Assert.IsFalse(context.Solicitacaoentregas.Any());
+            Assert.IsFalse(context.Pagamentos.Any());
+        }
+
         private void AdicionarEntregadorAprovado(uint id)
         {
             var pessoa = new Pessoa
@@ -512,7 +549,76 @@ namespace ServiceTest
 
             // Act / Assert
             Assert.ThrowsExactly<InvalidOperationException>(
-                () => serviceSolicitacaoEntrega.AcceptDeliveryRequest(86, 90));
-        }
-    }
-}
+                        () => serviceSolicitacaoEntrega.AcceptDeliveryRequest(86, 90));
+                        }
+
+                        // ==========================================
+                        // TESTES PARA CalcularEntrega (NOVO)
+                        // ==========================================
+
+                        [TestMethod]
+                        [DataRow(5.0, "pequeno", false, 11.50)] // 4 + (5 * 1.5) + 0
+                        [DataRow(5.0, "Pequeno", false, 11.50)] // COM maiúscula
+                        [DataRow(5.0, "medio", false, 14.50)] // 4 + (5 * 1.5) + 3
+                        [DataRow(5.0, "Medio", false, 14.50)] // COM maiúscula
+                        [DataRow(5.0, "médio", false, 14.50)] // COM acento
+                        [DataRow(5.0, "grande", false, 17.50)] // 4 + (5 * 1.5) + 6
+                        [DataRow(5.0, "Grande", false, 17.50)] // COM maiúscula
+                        [DataRow(5.0, "extragrande", false, 20.50)] // 4 + (5 * 1.5) + 9
+                        [DataRow(5.0, "ExtraGrande", false, 20.50)] // COM maiúscula
+                        [DataRow(0.5, "pequeno", false, 7.00)] // Mínimo de R$ 7,00
+                        [DataRow(2.0, "pequeno", true, 9.10)] // Com pico (30%): (4 + 3) * 1.3 = 9.1
+                        public void CalcularEntrega_ComParametrosValidos_DeveRetornarValorCorreto(
+                            double distancia, string tamanho, bool pico, double valorEsperado)
+                        {
+                            // Act
+                            var resultado = serviceSolicitacaoEntrega.CalcularEntrega(
+                                (decimal)distancia, 
+                                tamanho, 
+                                pico);
+
+                            // Assert
+                            Assert.AreEqual((decimal)valorEsperado, resultado.Total);
+                            Assert.IsTrue(resultado.Aplicativo > 0, "Comissão do aplicativo deve ser maior que zero");
+                            Assert.IsTrue(resultado.Entregador > 0, "Valor do entregador deve ser maior que zero");
+                            Assert.AreEqual(resultado.Total, 
+                                resultado.Aplicativo + resultado.Entregador, 
+                                "Total deve ser a soma de aplicativo + entregador");
+                        }
+
+                        [TestMethod]
+                        public void CalcularEntrega_ComDistanciaNegativa_DeveLancarException()
+                        {
+                            // Act + Assert
+                            Assert.ThrowsExactly<ArgumentOutOfRangeException>(
+                                () => serviceSolicitacaoEntrega.CalcularEntrega(-1m, "pequeno", false));
+                        }
+
+                        [TestMethod]
+                        [DataRow("")]
+                        [DataRow("   ")]
+                        [DataRow("invalido")]
+                        [DataRow("minusculo")]
+                        public void CalcularEntrega_ComTamanhoInvalido_DeveLancarException(string tamanho)
+                        {
+                            // Act + Assert
+                            Assert.ThrowsExactly<ArgumentException>(
+                                () => serviceSolicitacaoEntrega.CalcularEntrega(5m, tamanho, false));
+                        }
+
+                        [TestMethod]
+                        public void CalcularEntrega_ComecialComissaoDeve20Porcento()
+                        {
+                            // Arrange
+                            decimal distancia = 10m;
+                            decimal valorEsperado = 4m + (10m * 1.5m) + 0m; // 19
+                            decimal comissaoEsperada = valorEsperado * 0.20m; // 3.8
+
+                            // Act
+                            var resultado = serviceSolicitacaoEntrega.CalcularEntrega(distancia, "pequeno", false);
+
+                            // Assert
+                            Assert.AreEqual(comissaoEsperada, resultado.Aplicativo);
+                        }
+                    }
+                }

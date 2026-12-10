@@ -1,153 +1,884 @@
 ﻿@model BipiEntregasWeb.Models.SolicitacaoEntregaViewModel
 
 @{
-    ViewData["Title"] = "Nova Solicitação de Entrega";
+    ViewData["Title"] = "Enviar Embalagem";
+    ViewData["AuthPage"] = true;
 }
 
-<h1>Enviar Embalagem</h1>
+<div class="envio-pagina">
 
-<h4>Dados da Solicitação</h4>
-<hr />
+    <main class="envio-card envio-card-enderecos">
 
-<div class="row">
-    <div class="col-md-4">
-        <form asp-action="Create" method="post">
+        <!-- CABEÇALHO -->
+        <header class="envio-cabecalho-enderecos">
+
+            <a asp-controller="Solicitante"
+               asp-action="Inicio"
+               class="envio-botao-voltar"
+               aria-label="Voltar ao início">
+                ‹
+            </a>
+
+            <div class="envio-cabecalho-titulo">
+                <h1>Enviar Embalagem</h1>
+                <p id="subtituloEnvio">
+                    Coleta no seu endereço
+                </p>
+            </div>
+
+        </header>
+
+        <!-- INDICADOR DAS ETAPAS -->
+        <nav class="envio-trilha"
+             aria-label="Etapas da solicitação">
+
+            <div id="indicadorEnderecos"
+                 class="envio-trilha-item atual"
+                 aria-current="step">
+
+                <span class="envio-trilha-numero">1</span>
+                <span>Endereços</span>
+
+            </div>
+
+            <span class="envio-trilha-linha"
+                  aria-hidden="true"></span>
+
+            <div id="indicadorEmbalagem"
+                 class="envio-trilha-item">
+
+                <span class="envio-trilha-numero">2</span>
+                <span>Embalagem</span>
+
+            </div>
+
+            <span class="envio-trilha-linha"
+                  aria-hidden="true"></span>
+
+            <div id="indicadorPagamento"
+                 class="envio-trilha-item">
+
+                <span class="envio-trilha-numero">3</span>
+                <span>Pagamento</span>
+
+            </div>
+
+        </nav>
+
+        <!-- FORMULÁRIO ÚNICO -->
+        <form asp-controller="SolicitacaoEntrega"
+              asp-action="Create"
+              method="post"
+              id="formEnvio"
+              data-url-cotacao="@Url.Action("Calcular", "CotacaoEntrega")"
+              enctype="multipart/form-data">
+
             @Html.AntiForgeryToken()
 
             <div asp-validation-summary="ModelOnly"
                  class="text-danger"></div>
 
-            <div class="form-group">
-                <label asp-for="IdSolicitante" class="control-label"></label>
-                <input asp-for="IdSolicitante" class="form-control" />
-                <span asp-validation-for="IdSolicitante"
-                      class="text-danger"></span>
-            </div>
+            <!-- =======================================
+                 ETAPA 1 - ENDEREÇOS
+                 ======================================= -->
 
-            <h5 class="mt-3">Local de Coleta</h5>
+            <section id="etapaEnderecos">
 
-            <div class="form-group">
-                <label asp-for="RuaOrigem" class="control-label"></label>
-                <input asp-for="RuaOrigem" class="form-control" />
-                <span asp-validation-for="RuaOrigem"
-                      class="text-danger"></span>
-            </div>
+                <div class="envio-aviso-coleta">
 
-            <div class="form-group">
-                <label asp-for="NumeroOrigem" class="control-label"></label>
-                <input asp-for="NumeroOrigem" class="form-control" />
-                <span asp-validation-for="NumeroOrigem"
-                      class="text-danger"></span>
-            </div>
+                    <span class="envio-aviso-icone"></span>
 
-            <div class="form-group">
-                <label asp-for="BairroOrigem" class="control-label"></label>
-                <input asp-for="BairroOrigem" class="form-control" />
-                <span asp-validation-for="BairroOrigem"
-                      class="text-danger"></span>
-            </div>
+                    <div>
 
-            <div class="form-group">
-                <label asp-for="CidadeOrigem" class="control-label"></label>
-                <input asp-for="CidadeOrigem" class="form-control" />
-                <span asp-validation-for="CidadeOrigem"
-                      class="text-danger"></span>
-            </div>
+                        <strong>
+                            O entregador vem até você
+                        </strong>
 
-            <div class="form-group">
-                <label asp-for="CepOrigem" class="control-label"></label>
-                <input asp-for="CepOrigem" class="form-control" />
-                <span asp-validation-for="CepOrigem"
-                      class="text-danger"></span>
-            </div>
+                        <p>
+                            Escolha os locais no mapa ou
+                            informe os endereços manualmente.
+                        </p>
 
-            <h5 class="mt-3">Local de Destino</h5>
+                    </div>
 
-            <div class="form-group">
-                <label asp-for="RuaDestino" class="control-label"></label>
-                <input asp-for="RuaDestino" class="form-control" />
-                <span asp-validation-for="RuaDestino"
-                      class="text-danger"></span>
-            </div>
+                </div>
 
-            <div class="form-group">
-                <label asp-for="NumeroDestino" class="control-label"></label>
-                <input asp-for="NumeroDestino" class="form-control" />
-                <span asp-validation-for="NumeroDestino"
-                      class="text-danger"></span>
-            </div>
+                <!-- LOCAL DE COLETA -->
+                <fieldset class="envio-grupo-endereco">
 
-            <div class="form-group">
-                <label asp-for="BairroDestino" class="control-label"></label>
-                <input asp-for="BairroDestino" class="form-control" />
-                <span asp-validation-for="BairroDestino"
-                      class="text-danger"></span>
-            </div>
+                    <legend class="envio-legenda">
+                        📍 LOCAL DE COLETA
+                    </legend>
 
-            <div class="form-group">
-                <label asp-for="CidadeDestino" class="control-label"></label>
-                <input asp-for="CidadeDestino" class="form-control" />
-                <span asp-validation-for="CidadeDestino"
-                      class="text-danger"></span>
-            </div>
+                    <button type="button"
+                            class="envio-botao-mapa"
+                            id="abrirMapaOrigem"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalMapaEndereco">
 
-            <div class="form-group">
-                <label asp-for="CepDestino" class="control-label"></label>
-                <input asp-for="CepDestino" class="form-control" />
-                <span asp-validation-for="CepDestino"
-                      class="text-danger"></span>
-            </div>
+                        Ver no mapa
 
-            <h5 class="mt-3">Embalagem</h5>
+                    </button>
 
-            <div class="form-group">
-                <label asp-for="DescricaoItem" class="control-label"></label>
-                <input asp-for="DescricaoItem" class="form-control"
-                       placeholder="Ex: Caixa com documentos" />
-                <span asp-validation-for="DescricaoItem"
-                      class="text-danger"></span>
-            </div>
+                    <p class="envio-ajuda">
+                        Opcional. Você também pode preencher
+                        o endereço manualmente.
+                    </p>
 
-            <div class="form-group">
-                <label asp-for="Dimensoes" class="control-label">Tamanho Aproximado</label>
-                <select asp-for="Dimensoes" class="form-control">
-                    <option value="">-- Selecione --</option>
-                    <option value="Pequeno">Pequeno</option>
-                    <option value="Médio">Médio</option>
-                    <option value="Grande">Grande</option>
-                    <option value="Extra grande">Extra grande</option>
-                </select>
-                <span asp-validation-for="Dimensoes"
-                      class="text-danger"></span>
-            </div>
+                    <!-- RUA ORIGEM -->
+                    <div class="envio-campo-endereco">
 
-            <div class="form-group">
-                <label asp-for="Peso" class="control-label"></label>
-                <input asp-for="Peso" class="form-control" step="0.01" />
-                <span asp-validation-for="Peso"
-                      class="text-danger"></span>
-            </div>
+                        <label asp-for="RuaOrigem">
+                            Rua de origem
+                        </label>
 
-            <p class="text-muted mt-2">
-                O valor do frete é calculado automaticamente pelo sistema.
-            </p>
+                        <input asp-for="RuaOrigem"
+                               class="form-control"
+                               placeholder="Digite a rua de coleta" />
 
-            <div class="form-group mt-3">
-                <input type="submit"
-                       value="Solicitar Entrega"
-                       class="btn btn-primary" />
-            </div>
+                        <span asp-validation-for="RuaOrigem"
+                              class="text-danger"></span>
+
+                    </div>
+
+                    <!-- NÚMERO ORIGEM -->
+                    <div class="envio-campo-endereco">
+
+                        <label asp-for="NumeroOrigem">
+                            Número de origem
+                        </label>
+
+                        <input asp-for="NumeroOrigem"
+                               class="form-control"
+                               placeholder="Número" />
+
+                        <span asp-validation-for="NumeroOrigem"
+                              class="text-danger"></span>
+
+                    </div>
+
+                    <!-- CIDADE ORIGEM -->
+                    <div class="envio-campo-endereco">
+
+                        <label asp-for="CidadeOrigem">
+                            Cidade de origem
+                        </label>
+
+                        <input asp-for="CidadeOrigem"
+                               class="form-control"
+                               placeholder="Digite a cidade" />
+
+                        <span asp-validation-for="CidadeOrigem"
+                              class="text-danger"></span>
+
+                    </div>
+
+                    <!-- CEP ORIGEM -->
+                    <div class="envio-campo-endereco">
+
+                        <label asp-for="CepOrigem">
+                            CEP de origem
+                        </label>
+
+                        <input asp-for="CepOrigem"
+                               class="form-control"
+                               placeholder="00000000"
+                               maxlength="8"
+                               inputmode="numeric"
+                               pattern="[0-9]{8}" />
+
+                        <span asp-validation-for="CepOrigem"
+                              class="text-danger"></span>
+
+                    </div>
+
+                    <!-- BAIRRO ORIGEM -->
+                    <div id="campoBairroOrigem"
+                         class="envio-campo-endereco"
+                         hidden>
+
+                        <label asp-for="BairroOrigem">
+                            Bairro de origem
+                        </label>
+
+                        <input asp-for="BairroOrigem"
+                               class="form-control"
+                               placeholder="Digite o bairro de origem" />
+
+                        <span asp-validation-for="BairroOrigem"
+                              class="text-danger"></span>
+
+                    </div>
+
+                </fieldset>
+
+                <div class="envio-separador-enderecos"></div>
+
+                <!-- LOCAL DE DESTINO -->
+                <fieldset class="envio-grupo-endereco">
+
+                    <legend class="envio-legenda">
+                        📍 LOCAL DE DESTINO
+                    </legend>
+
+                    <button type="button"
+                            class="envio-botao-mapa"
+                            id="abrirMapaDestino"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalMapaEndereco">
+
+                        Ver no mapa
+
+                    </button>
+
+                    <p class="envio-ajuda">
+                        Opcional. Escolha outro local no mapa
+                        ou informe o endereço manualmente.
+                    </p>
+
+                    <!-- RUA DESTINO -->
+                    <div class="envio-campo-endereco">
+
+                        <label asp-for="RuaDestino">
+                            Rua de destino
+                        </label>
+
+                        <input asp-for="RuaDestino"
+                               class="form-control"
+                               placeholder="Digite a rua de destino" />
+
+                        <span asp-validation-for="RuaDestino"
+                              class="text-danger"></span>
+
+                    </div>
+
+                    <!-- NÚMERO DESTINO -->
+                    <div class="envio-campo-endereco">
+
+                        <label asp-for="NumeroDestino">
+                            Número de destino
+                        </label>
+
+                        <input asp-for="NumeroDestino"
+                               class="form-control"
+                               placeholder="Número" />
+
+                        <span asp-validation-for="NumeroDestino"
+                              class="text-danger"></span>
+
+                    </div>
+
+                    <!-- CIDADE DESTINO -->
+                    <div class="envio-campo-endereco">
+
+                        <label asp-for="CidadeDestino">
+                            Cidade de destino
+                        </label>
+
+                        <input asp-for="CidadeDestino"
+                               class="form-control"
+                               placeholder="Digite a cidade" />
+
+                        <span asp-validation-for="CidadeDestino"
+                              class="text-danger"></span>
+
+                    </div>
+
+                    <!-- CEP DESTINO -->
+                    <div class="envio-campo-endereco">
+
+                        <label asp-for="CepDestino">
+                            CEP de destino
+                        </label>
+
+                        <input asp-for="CepDestino"
+                               class="form-control"
+                               placeholder="00000000"
+                               maxlength="8"
+                               inputmode="numeric"
+                               pattern="[0-9]{8}" />
+
+                        <span asp-validation-for="CepDestino"
+                              class="text-danger"></span>
+
+                    </div>
+
+                    <!-- BAIRRO DESTINO -->
+                    <div id="campoBairroDestino"
+                         class="envio-campo-endereco"
+                         hidden>
+
+                        <label asp-for="BairroDestino">
+                            Bairro de destino
+                        </label>
+
+                        <input asp-for="BairroDestino"
+                               class="form-control"
+                               placeholder="Digite o bairro de destino" />
+
+                        <span asp-validation-for="BairroDestino"
+                              class="text-danger"></span>
+
+                    </div>
+
+                </fieldset>
+
+                <!-- AVANÇAR -->
+                <button type="button"
+                        class="envio-proximo"
+                        id="proximoEmbalagem">
+
+                    Próximo — Dados da Embalagem
+
+                </button>
+
+            </section>
+
+            <!-- FIM DA ETAPA 1 -->
+            <!-- =======================================
+                 ETAPA 2 - DADOS DA EMBALAGEM
+                 ======================================= -->
+
+            <section id="etapaEmbalagem" hidden>
+
+                <div class="embalagem-conteudo">
+
+                    <!-- FOTO DA EMBALAGEM -->
+                    <div class="embalagem-campo">
+
+                        <label class="embalagem-label">
+                            FOTO DA EMBALAGEM
+                        </label>
+
+                        <div class="embalagem-area-foto"
+                             id="areaFotoEmbalagem">
+
+                            <div id="placeholderFotoEmbalagem"
+                                 class="embalagem-foto-placeholder">
+
+                                <span>📷</span>
+
+                                <span>
+                                    Toque para adicionar foto
+                                </span>
+
+                            </div>
+
+                            <img id="previewFotoEmbalagem"
+                                 class="embalagem-imagem-preview"
+                                 alt="Prévia da foto da embalagem"
+                                 hidden />
+
+                        </div>
+
+                        <!-- SELEÇÃO DA GALERIA -->
+                        <input type="file"
+                               id="fotoEmbalagem"
+                               name="FotoEmbalagem"
+                               accept="image/*"
+                               class="visually-hidden" />
+
+                        <!-- CAPTURA PELA CÂMERA -->
+                        <input type="file"
+                               id="fotoCameraEmbalagem"
+                               name="FotoCameraEmbalagem"
+                               accept="image/*"
+                               capture="environment"
+                               class="visually-hidden" />
+
+                        <div class="embalagem-acoes-foto">
+
+                            <button type="button"
+                                    id="tirarFotoEmbalagem"
+                                    class="embalagem-botao-foto">
+
+                                📷 Tirar foto
+
+                            </button>
+
+                            <button type="button"
+                                    id="selecionarFotoEmbalagem"
+                                    class="embalagem-botao-foto">
+
+                                🖼️ Galeria
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <!-- DESCRIÇÃO -->
+                    <div class="embalagem-campo">
+
+                        <label asp-for="DescricaoItem"
+                               class="embalagem-label">
+
+                            DESCRIÇÃO DA EMBALAGEM
+
+                        </label>
+
+                        <input asp-for="DescricaoItem"
+                               class="form-control embalagem-input"
+                               placeholder="Ex.: Caixa com documentos" />
+
+                        <span asp-validation-for="DescricaoItem"
+                              class="text-danger"></span>
+
+                    </div>
+
+                    <!-- TAMANHO APROXIMADO -->
+                    <fieldset class="embalagem-campo embalagem-fieldset">
+
+                        <legend class="embalagem-label">
+                            TAMANHO APROXIMADO
+                        </legend>
+
+                        <div class="embalagem-tamanhos">
+
+                            <label class="embalagem-opcao">
+
+                                <input type="radio"
+                                       name="TamanhoAproximado"
+                                       value="Pequeno" />
+
+                                <span>📦 Pequeno</span>
+
+                            </label>
+
+                            <label class="embalagem-opcao">
+
+                                <input type="radio"
+                                       name="TamanhoAproximado"
+                                       value="Medio" />
+
+                                <span>📦 Médio</span>
+
+                            </label>
+
+                            <label class="embalagem-opcao">
+
+                                <input type="radio"
+                                       name="TamanhoAproximado"
+                                       value="Grande" />
+
+                                <span>📦 Grande</span>
+
+                            </label>
+
+                            <label class="embalagem-opcao">
+
+                                <input type="radio"
+                                       name="TamanhoAproximado"
+                                       value="ExtraGrande" />
+
+                                <span>📦 Extra Grande</span>
+
+                            </label>
+
+                        </div>
+
+                        <small class="embalagem-ajuda">
+                            Pequeno: cabe em uma mochila.
+                            Grande: pode necessitar de veículo.
+                        </small>
+
+                    </fieldset>
+
+                    <!-- PESO APROXIMADO -->
+                    <fieldset class="embalagem-campo embalagem-fieldset">
+
+                        <legend class="embalagem-label">
+                            PESO APROXIMADO
+                        </legend>
+
+                        <div class="embalagem-pesos">
+
+                            <label class="embalagem-opcao">
+
+                                <input type="radio"
+                                       name="FaixaPeso"
+                                       value="ate1" />
+
+                                <span>até 1 kg</span>
+
+                            </label>
+
+                            <label class="embalagem-opcao">
+
+                                <input type="radio"
+                                       name="FaixaPeso"
+                                       value="1a5" />
+
+                                <span>1–5 kg</span>
+
+                            </label>
+
+                            <label class="embalagem-opcao">
+
+                                <input type="radio"
+                                       name="FaixaPeso"
+                                       value="5a15" />
+
+                                <span>5–15 kg</span>
+
+                            </label>
+
+                            <label class="embalagem-opcao">
+
+                                <input type="radio"
+                                       name="FaixaPeso"
+                                       value="15a30" />
+
+                                <span>15–30 kg</span>
+
+                            </label>
+
+                            <label class="embalagem-opcao">
+
+                                <input type="radio"
+                                       name="FaixaPeso"
+                                       value="acima30" />
+
+                                <span>acima de 30 kg</span>
+
+                            </label>
+
+                        </div>
+
+                    </fieldset>
+
+                    <!-- ITEM FRÁGIL -->
+                    <label class="embalagem-fragil">
+
+                        <span class="embalagem-fragil-icone">
+                            🥚
+                        </span>
+
+                        <span class="embalagem-fragil-textos">
+
+                            <strong>
+                                Item frágil
+                            </strong>
+
+                            <small>
+                                O entregador será informado
+                                sobre o cuidado necessário.
+                            </small>
+
+                        </span>
+
+                        <input type="checkbox"
+                               id="itemFragil"
+                               name="ItemFragil"
+                               value="true"
+                               class="embalagem-switch-input" />
+
+                        <span class="embalagem-switch"
+                              aria-hidden="true"></span>
+
+                    </label>
+
+                    <!-- AVANÇAR PARA PAGAMENTO -->
+                    <button type="button"
+                            id="proximoPagamento"
+                            class="envio-proximo embalagem-botao-proximo"
+                            disabled>
+
+                        Próximo — Pagamento
+
+                    </button>
+
+                    <!-- VOLTAR -->
+                    <button type="button"
+                            id="voltarEnderecos"
+                            class="embalagem-voltar">
+
+                    </button>
+
+                </div>
+
+            </section>
+
+            
+            
+            <!-- ====================================
+     ETAPA 3 - RESUMO E PAGAMENTO
+     ==================================== -->
+            <section id="etapaPagamento" hidden>
+
+                <div class="pagamento-conteudo">
+
+                    <!-- RESUMO DO PEDIDO -->
+                    <div class="pagamento-resumo">
+
+                        <div class="pagamento-resumo-cabecalho">
+                            RESUMO DO PEDIDO
+                        </div>
+
+                        <div class="pagamento-trajeto">
+
+                            <!-- COLETA -->
+                            <div class="pagamento-parada">
+
+                                <span class="pagamento-ponto origem"></span>
+
+                                <div class="pagamento-parada-conteudo">
+                                    <strong>Local de coleta</strong>
+
+                                    <p id="resumoOrigem">—</p>
+                                </div>
+
+                            </div>
+
+                            <!-- DESTINO -->
+                            <div class="pagamento-parada">
+
+                                <span class="pagamento-ponto destino"></span>
+
+                                <div class="pagamento-parada-conteudo">
+                                    <strong>Local de destino</strong>
+
+                                    <p id="resumoDestino">—</p>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <!-- INFORMAÇÕES DA EMBALAGEM -->
+                        <div class="pagamento-resumo-rodape">
+
+                            <div class="pagamento-etiquetas">
+                                <span id="resumoEmbalagem">—</span>
+                                <span id="resumoPeso">—</span>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- CARTÃO LARANJA DO FRETE -->
+                    <div class="pagamento-cartao-preco">
+
+                        <div class="pagamento-preco-informacoes">
+
+                            <div class="pagamento-preco-principal">
+
+                                <span class="pagamento-preco-titulo">
+                                    Valor estimado da entrega
+                                </span>
+
+                                <output id="valorFreteCalculado"
+                                        aria-live="polite">
+                                    Aguardando cotação
+                                </output>
+
+                            </div>
+
+                            <div class="pagamento-preco-rota">
+
+                                <span id="distanciaEntrega">
+                                    — km
+                                </span>
+
+                                <span id="tempoEntrega">
+                                    — min
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                        <small id="mensagemCotacao" role="status">
+                            O valor será calculado pela rota e pelo tamanho da embalagem.
+                        </small>
+
+                    </div>
+
+                    <!-- MÉTODO DE PAGAMENTO -->
+                    <fieldset class="pagamento-metodos">
+
+                        <legend class="embalagem-label">
+                            MÉTODO DE PAGAMENTO
+                        </legend>
+
+                        <!-- CARTÃO -->
+                        <label class="pagamento-metodo">
+
+                            <input type="radio"
+                                   name="MetodoPagamento"
+                                   value="C" />
+
+                            <span class="pagamento-metodo-icone cartao">
+                                💳
+                            </span>
+
+                            <span class="pagamento-metodo-informacoes">
+                                <strong>Cartão de crédito</strong>
+
+                            </span>
+
+                            <span class="pagamento-radio"></span>
+
+                        </label>
+
+                        <!-- PIX -->
+                        <label class="pagamento-metodo">
+
+                            <input type="radio"
+                                   name="MetodoPagamento"
+                                   value="P" />
+
+                            <span class="pagamento-metodo-icone pix">
+                                ◆
+                            </span>
+
+                            <span class="pagamento-metodo-informacoes">
+                                <strong>Pix</strong>
+
+                            </span>
+
+                            <span class="pagamento-radio"></span>
+
+                        </label>
+
+                    </fieldset>
+
+                    <!-- INFORMAÇÃO SOBRE PAGAMENTO -->
+                    <p class="pagamento-aviso">
+                        A solicitação será registrada com pagamento pendente.
+                        Nenhuma cobrança será realizada nesta etapa.
+                    </p>
+                    <p id="mensagemConfirmacao" role="status"></p>
+                    <button type="button" id="recalcularCotacao" class="pagamento-voltar" hidden>
+                        Calcular frete novamente
+                    </button>
+
+                    <!-- CONFIRMAR -->
+                    <button type="button"
+                            id="confirmarSolicitacao"
+                            class="pagamento-confirmar"
+                            disabled>
+
+                        ✓ Confirmar Solicitação
+
+                    </button>
+
+                    <!-- VOLTAR -->
+                    <button type="button"
+                            id="voltarEmbalagem"
+                            class="embalagem-voltar">
+
+                        ← Voltar à embalagem
+
+                    </button>
+
+                </div>
+
+            </section>
+            <!-- FIM DA ETAPA 3 -->
+
+
+
         </form>
-    </div>
-</div>
 
-<div class="mt-3">
-    <a asp-action="Index">Voltar à Lista</a>
+    </main>
+
+</div>
+<!-- =======================================
+     MODAL DO MAPA - ORIGEM E DESTINO
+     ======================================= -->
+
+<div class="modal fade"
+     id="modalMapaEndereco"
+     tabindex="-1"
+     aria-labelledby="tituloMapaEndereco"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+
+        <div class="modal-content">
+
+            <!-- CABEÇALHO DO MAPA -->
+            <div class="modal-header">
+
+                <h5 class="modal-title"
+                    id="tituloMapaEndereco">
+
+                    Selecionar localização
+
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Fechar">
+                </button>
+
+            </div>
+
+            <!-- CONTEÚDO DO MAPA -->
+            <div class="modal-body">
+
+                <p class="text-muted small">
+                    Selecione um ponto no mapa ou utilize
+                    a localização atual do dispositivo.
+                </p>
+
+                <button type="button"
+                        class="btn btn-outline-primary mb-3"
+                        id="usarLocalizacaoAtual">
+
+                    📍 Usar minha localização
+
+                </button>
+
+                <!-- MAPA LEAFLET -->
+                <div id="mapaEndereco"
+                     class="envio-mapa"
+                     aria-label="Mapa para selecionar o endereço">
+                </div>
+
+                <p id="mensagemMapa"
+                   class="small text-muted mt-3"
+                   role="status"
+                   aria-live="polite">
+
+                    Selecione uma localização no mapa.
+
+                </p>
+
+            </div>
+
+            <!-- BOTÕES DO MAPA -->
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+
+                    Cancelar
+
+                </button>
+
+                <button type="button"
+                        class="btn btn-primary"
+                        id="confirmarLocalizacao"
+                        disabled>
+
+                    Confirmar endereço
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
 </div>
 
 @section Scripts {
-    @{
-        await Html.RenderPartialAsync(
-            "_ValidationScriptsPartial");
-    }
+    <partial name="_ValidationScriptsPartial" />
 }

@@ -8,12 +8,28 @@ namespace Core.Service
     {
         // CSU01 - Manter Solicitação de Entrega
         uint Create(Solicitacaoentrega solicitacaoEntrega);
+        uint Confirmar(Solicitacaoentrega solicitacao, ResultadoRota rota, decimal valorCotado, string metodoPagamento);
         void Edit(Solicitacaoentrega solicitacaoEntrega);
         void Delete(uint id);
         Solicitacaoentrega? Get(uint id);
         IEnumerable<Solicitacaoentrega> GetAll();
 
+        // Cálculo antigo - mantido temporariamente
+        // para compatibilidade com o sistema atual.
         decimal CalculateShipping(decimal peso);
+
+        // Novo cálculo de frete do BiPi Entregas.
+        // Considera distância, tamanho e horário de pico.
+        // Retorna o valor total e a divisão da receita.
+        (
+            decimal Total,
+            decimal Aplicativo,
+            decimal Entregador
+        ) CalcularEntrega(
+            decimal distanciaKm,
+            string tamanho,
+            bool pico
+        );
 
         // CSU05 - Acompanhar Entrega
         void Assess(uint id, byte nota, string? comentario);
@@ -26,9 +42,12 @@ namespace Core.Service
             uint idSolicitacao,
             uint idSolicitante);
 
-        IEnumerable<Solicitacaoentrega> GetPendingForDelivery(uint idEntregador);
+        IEnumerable<Solicitacaoentrega> GetPendingForDelivery(
+            uint idEntregador);
 
-        void AcceptDeliveryRequest(uint idSolicitacao, uint idEntregador);
+        void AcceptDeliveryRequest(
+            uint idSolicitacao,
+            uint idEntregador);
 
         // CSU06 - Consultar Histórico
         IEnumerable<Solicitacaoentrega> GetHistory(

@@ -19,9 +19,15 @@
     <link rel="stylesheet"
           href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
 
+    <!-- Estilos da biblioteca de mapas Leaflet -->
     <link rel="stylesheet"
-          href="~/css/site.css"
-          asp-append-version="true" />
+      href="~/leaflet/leaflet.css"
+      asp-append-version="true" />
+
+<!-- Estilos da aplicação BiPi Entregas -->
+    <link rel="stylesheet"
+      href="~/css/site.css"
+      asp-append-version="true" />
 
     <link rel="stylesheet"
           href="~/BipiEntregasWeb.styles.css"
@@ -180,8 +186,13 @@
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 
+    <!-- Biblioteca responsável pelo mapa interativo -->
+    <script src="~/leaflet/leaflet.js"
+        asp-append-version="true"></script>
+
+<!-- JavaScript da aplicação BiPi Entregas -->
     <script src="~/js/site.js"
-            asp-append-version="true"></script>
+        asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
 
