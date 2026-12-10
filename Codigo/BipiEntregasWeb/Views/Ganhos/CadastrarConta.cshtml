@@ -1,0 +1,86 @@
+@model BipiEntregasWeb.Models.DadosBancarioViewModel
+
+@{
+    ViewData["Title"] = "Cadastrar Conta Bancária";
+}
+
+<div class="container py-4" style="max-width: 640px;">
+
+    <h1 class="fw-bold">Cadastrar conta bancária</h1>
+    <p class="text-muted">
+        Informe a conta onde você quer receber seus pagamentos.
+    </p>
+
+    @if (TempData["Erro"] != null)
+    {
+        <div class="alert alert-warning">@TempData["Erro"]</div>
+    }
+
+    <form asp-action="CadastrarConta" method="post">
+
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="IdBanco" class="form-label"></label>
+            <select asp-for="IdBanco" asp-items="Model.Bancos" class="form-select">
+                <option value="">Selecione o banco</option>
+            </select>
+            <span asp-validation-for="IdBanco" class="text-danger"></span>
+        </div>
+
+        <fieldset class="mb-3">
+            <legend class="form-label fs-6">Tipo de conta</legend>
+
+            <div class="form-check form-check-inline">
+                <input asp-for="TipoConta" type="radio" value="C" id="tipoCorrente" class="form-check-input" />
+                <label for="tipoCorrente" class="form-check-label">Conta corrente</label>
+            </div>
+
+            <div class="form-check form-check-inline">
+                <input asp-for="TipoConta" type="radio" value="P" id="tipoPoupanca" class="form-check-input" />
+                <label for="tipoPoupanca" class="form-check-label">Conta poupança</label>
+            </div>
+
+            <div><span asp-validation-for="TipoConta" class="text-danger"></span></div>
+        </fieldset>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-5">
+                <label asp-for="Agencia" class="form-label"></label>
+                <input asp-for="Agencia" inputmode="numeric" placeholder="0000" class="form-control" />
+                <span asp-validation-for="Agencia" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-7">
+                <label asp-for="Conta" class="form-label"></label>
+                <input asp-for="Conta" placeholder="00000-0" class="form-control" />
+                <span asp-validation-for="Conta" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="NomeTitular" class="form-label"></label>
+            <input asp-for="NomeTitular" placeholder="Nome completo" class="form-control" />
+            <span asp-validation-for="NomeTitular" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="CpfTitular" class="form-label"></label>
+            <input asp-for="CpfTitular" inputmode="numeric" placeholder="000.000.000-00" class="form-control" />
+            <span asp-validation-for="CpfTitular" class="text-danger"></span>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Salvar conta</button>
+            <a asp-action="Ganhos" class="btn btn-link">Voltar</a>
+        </div>
+
+    </form>
+
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

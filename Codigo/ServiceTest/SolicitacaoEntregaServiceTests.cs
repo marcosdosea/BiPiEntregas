@@ -622,3 +622,164 @@ namespace ServiceTest
                         }
                     }
                 }
+                () => serviceSolicitacaoEntrega.AcceptDeliveryRequest(86, 90));
+        }
+
+        // ---------- CANCELAR COM ESTORNO ----------
+
+        // Cria um pagamento ligado a uma solicitação para os testes de estorno.
+        private static Pagamento NovoPagamento(uint id, uint idSolicitacao, string status, decimal valor = 15)
+        {
+            return new Pagamento
+            {
+                Id = id,
+                IdSolicitacaoEntrega = idSolicitacao,
+                Valor = valor,
+                Status = status,
+                Tipo = "P",
+                DataPagamento = status == "A" ? new DateTime(2026, 11, 17) : null
+            };
+        }
+
+        [TestMethod]
+        public void CancelWithRefund_QuandoPendenteComPagamentos_DeveCancelarEEstornarPendentesEAprovados()
+        {
+            // Arrange
+            context.Solicitacaoentregas.Add(NovaSolicitacao(20));
+            context.Pagamentos.Add(NovoPagamento(1, 20, "P"));
+            context.Pagamentos.Add(NovoPagamento(2, 20, "A"));
+            context.SaveChanges();
+
+            // Act
+            var quantidadeEstornada = serviceSolicitacaoEntrega.CancelWithRefund(20);
+            context.ChangeTracker.Clear();
+
+            // Assert
+            Assert.AreEqual(2, quantidadeEstornada);
+            Assert.AreEqual("CANCELADA", serviceSolicitacaoEntrega.Get(20)!.Status);
+
+            var pagamentos = context.Pagamentos.Where(p => p.IdSolicitacaoEntrega == 20).ToList();
+
+            Assert.IsTrue(pagamentos.All(p => p.Status == "E"));
+            Assert.IsTrue(pagamentos.All(p => p.DataEstorno.HasValue));
+            Assert.IsTrue(pagamentos.All(p => p.DataEstorno!.Value.Date == DateTime.Today));
+        }
+
+        [TestMethod]
+        public void CancelWithRefund_QuandoPagamentoRecusadoOuEstornado_NaoDeveAlterarEsses()
+        {
+            // Arrange
+            var dataEstornoAntiga = new DateTime(2026, 11, 1);
+
+            context.Solicitacaoentregas.Add(NovaSolicitacao(21));
+            context.Pagamentos.Add(NovoPagamento(3, 21, "R"));
+            var jaEstornado = NovoPagamento(4, 21, "E");
+            jaEstornado.DataEstorno = dataEstornoAntiga;
+            context.Pagamentos.Add(jaEstornado);
+            context.SaveChanges();
+
+            // Act
+            var quantidadeEstornada = serviceSolicitacaoEntrega.CancelWithRefund(21);
+            context.ChangeTracker.Clear();
+
+            // Assert
+            Assert.AreEqual(0, quantidadeEstornada);
+            Assert.AreEqual("CANCELADA", serviceSolicitacaoEntrega.Get(21)!.Status);
+
+            var recusado = context.Pagamentos.Find(3u)!;
+            var estornado = context.Pagamentos.Find(4u)!;
+
+            Assert.AreEqual("R", recusado.Status);
+            Assert.IsNull(recusado.DataEstorno);
+            Assert.AreEqual("E", estornado.Status);
+            Assert.AreEqual(dataEstornoAntiga, estornado.DataEstorno);
+        }
+
+        [TestMethod]
+        public void CancelWithRefund_QuandoExistemPagamentosDeOutraSolicitacao_NaoDeveEstornarEsses()
+        {
+            // Arrange
+            context.Solicitacaoentregas.Add(NovaSolicitacao(22));
+            context.Solicitacaoentregas.Add(NovaSolicitacao(23));
+            context.Pagamentos.Add(NovoPagamento(5, 22, "A"));
+            context.Pagamentos.Add(NovoPagamento(6, 23, "A"));
+            context.SaveChanges();
+
+            // Act
+            serviceSolicitacaoEntrega.CancelWithRefund(22);
+            context.ChangeTracker.Clear();
+
+            // Assert
+            Assert.AreEqual("E", context.Pagamentos.Find(5u)!.Status);
+            Assert.AreEqual("A", context.Pagamentos.Find(6u)!.Status);
+            Assert.AreEqual("PENDENTE", serviceSolicitacaoEntrega.Get(23)!.Status);
+        }
+
+        [TestMethod]
+        public void CancelWithRefund_QuandoSemPagamentos_DeveCancelarERetornarZero()
+        {
+            // Arrange
+            context.Solicitacaoentregas.Add(NovaSolicitacao(24));
+            context.SaveChanges();
+
+            // Act
+            var quantidadeEstornada = serviceSolicitacaoEntrega.CancelWithRefund(24);
+
+            // Assert
+            Assert.AreEqual(0, quantidadeEstornada);
+            Assert.AreEqual("CANCELADA", serviceSolicitacaoEntrega.Get(24)!.Status);
+        }
+
+        [TestMethod]
+        public void CancelWithRefund_QuandoSolicitacaoNaoPendente_DeveLancarExcecaoENaoEstornar()
+        {
+            // Arrange
+            context.Solicitacaoentregas.Add(NovaSolicitacao(25, "EM_ANDAMENTO"));
+            context.Pagamentos.Add(NovoPagamento(7, 25, "A"));
+            context.SaveChanges();
+
+            // Act + Assert
+            Assert.ThrowsExactly<InvalidOperationException>(
+                () => serviceSolicitacaoEntrega.CancelWithRefund(25));
+
+            context.ChangeTracker.Clear();
+
+            Assert.AreEqual("EM_ANDAMENTO", serviceSolicitacaoEntrega.Get(25)!.Status);
+
+            var pagamento = context.Pagamentos.Find(7u)!;
+
+            Assert.AreEqual("A", pagamento.Status);
+            Assert.IsNull(pagamento.DataEstorno);
+        }
+
+        [TestMethod]
+        public void CancelWithRefund_QuandoSolicitacaoNaoExiste_DeveLancarKeyNotFoundException()
+        {
+            // Act + Assert
+            Assert.ThrowsExactly<KeyNotFoundException>(
+                () => serviceSolicitacaoEntrega.CancelWithRefund(999));
+        }
+
+        [TestMethod]
+        public void GetRefundablePayments_QuandoChamado_DeveRetornarSomentePendentesEAprovadosDaSolicitacao()
+        {
+            // Arrange
+            context.Solicitacaoentregas.Add(NovaSolicitacao(26));
+            context.Solicitacaoentregas.Add(NovaSolicitacao(27));
+            context.Pagamentos.Add(NovoPagamento(8, 26, "P", 10));
+            context.Pagamentos.Add(NovoPagamento(9, 26, "A", 20));
+            context.Pagamentos.Add(NovoPagamento(10, 26, "R", 30));
+            context.Pagamentos.Add(NovoPagamento(11, 26, "E", 40));
+            context.Pagamentos.Add(NovoPagamento(12, 27, "A", 50));
+            context.SaveChanges();
+
+            // Act
+            var pagamentos = serviceSolicitacaoEntrega.GetRefundablePayments(26).ToList();
+
+            // Assert
+            Assert.AreEqual(2, pagamentos.Count);
+            Assert.AreEqual(30m, pagamentos.Sum(p => p.Valor));
+            Assert.IsTrue(pagamentos.All(p => p.IdSolicitacaoEntrega == 26));
+        }
+    }
+}

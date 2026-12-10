@@ -1,0 +1,14 @@
+namespace Core.Service
+{
+    // Resumo dos ganhos do entregador em um período.
+    public class ResumoGanhos
+    {
+        public IReadOnlyList<Solicitacaoentrega> Entregas { get; set; } = new List<Solicitacaoentrega>();
+
+        // Soma dos fretes das entregas concluídas no período.
+        public decimal TotalPeriodo { get; set; }
+
+        // Soma de todos os fretes das entregas concluídas.
+        public decimal TotalGanho { get; set; }
+    }
+}

@@ -6,6 +6,16 @@
 
 <h1>Solicitações de Entrega</h1>
 
+@if (TempData["Sucesso"] is string sucesso)
+{
+    <div class="alert alert-success">@sucesso</div>
+}
+
+@if (TempData["Erro"] is string erro)
+{
+    <div class="alert alert-danger">@erro</div>
+}
+
 <p>
     <a asp-action="Create" class="btn btn-primary">Nova Solicitação</a>
 </p>
@@ -78,6 +88,11 @@
                     <a asp-action="Details" asp-route-id="@item.Id">Ver detalhes</a> |
                     <a asp-action="Edit" asp-route-id="@item.Id">Editar</a> |
                     <a asp-action="Delete" asp-route-id="@item.Id">Cancelar</a>
+                    @if (item.Status == "PENDENTE")
+                    {
+                        <text> | </text>
+                        <a asp-action="Cancelar" asp-route-id="@item.Id">Cancelar com estorno</a>
+                    }
                 </td>
             </tr>
         }

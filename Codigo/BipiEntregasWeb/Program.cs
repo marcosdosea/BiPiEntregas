@@ -36,6 +36,7 @@ builder.Services.AddTransient<
     SolicitacaoEntregaService>();
 
 builder.Services.AddTransient<IPagamentoService, PagamentoService>();
+builder.Services.AddTransient<IGanhosService, GanhosService>();
 
 // Serviço responsável por calcular a rota
 // entre origem e destino.
