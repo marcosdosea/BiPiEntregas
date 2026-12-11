@@ -91,14 +91,20 @@ namespace BipiEntregasWeb.Controllers
                     mensagem = ex.Message
                 });
             }
+
             catch (HttpRequestException ex)
             {
-                _logger.LogWarning("Serviço de mapas indisponível ({StatusCode}).", ex.StatusCode);
+                _logger.LogError(
+                    ex,
+                    "Falha HTTP durante a cotação da entrega. Status: {StatusCode}",
+                    ex.StatusCode);
+
                 return StatusCode(503, new
                 {
-                    mensagem = "Serviço de mapas indisponível. Tente calcular a rota novamente."
+                    mensagem = "Serviço de mapas indisponível. Tente novamente."
                 });
             }
+
 
             catch (TaskCanceledException ex)
                 when (!cancellationToken.IsCancellationRequested)

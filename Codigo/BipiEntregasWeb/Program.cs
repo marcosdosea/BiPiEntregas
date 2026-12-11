@@ -58,10 +58,18 @@ builder.Services.AddHttpClient("Nominatim", client =>
 });
 
 // OSRM: calcula distância e duração da rota.
+
 builder.Services.AddHttpClient("OSRM", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(20);
+
+    client.DefaultRequestHeaders.UserAgent.ParseAdd(
+        "BiPiEntregasDev/1.0");
+
+    client.DefaultRequestHeaders.Accept.ParseAdd(
+        "application/json");
 });
+
 
 // ==========================================
 // 5. AUTOMAPPER
