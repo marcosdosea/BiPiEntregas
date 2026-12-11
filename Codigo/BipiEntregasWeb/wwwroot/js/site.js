@@ -914,3 +914,23 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 });
+
+/* ==========================================
+   CSU05 - ATUALIZAR STATUS DA ENTREGA
+   ========================================== */
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const acompanhamento = document.querySelector(
+        '[data-aco-refresh="true"]'
+    );
+
+    if (!acompanhamento) return;
+
+    window.setTimeout(function () {
+
+        window.location.reload();
+
+    }, 30000);
+
+});
