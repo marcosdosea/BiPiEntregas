@@ -78,6 +78,15 @@
             <div asp-validation-summary="ModelOnly"
                  class="text-danger"></div>
 
+            @if (ViewData["IdRepetido"] is uint idRepetido)
+            {
+                <div class="alert alert-info" role="status">
+                    Dados copiados da entrega <strong>BIP-@idRepetido</strong>.
+                    Confira os endereços e o item antes de continuar.
+                    O frete será calculado novamente.
+                </div>
+            }
+
             <!-- =======================================
                  ETAPA 1 - ENDEREÇOS
                  ======================================= -->
@@ -195,7 +204,7 @@
                     <!-- BAIRRO ORIGEM -->
                     <div id="campoBairroOrigem"
                          class="envio-campo-endereco"
-                         hidden>
+                         hidden="@(string.IsNullOrEmpty(Model.BairroOrigem) ? "hidden" : null)">
 
                         <label asp-for="BairroOrigem">
                             Bairro de origem
@@ -306,7 +315,7 @@
                     <!-- BAIRRO DESTINO -->
                     <div id="campoBairroDestino"
                          class="envio-campo-endereco"
-                         hidden>
+                         hidden="@(string.IsNullOrEmpty(Model.BairroDestino) ? "hidden" : null)">
 
                         <label asp-for="BairroDestino">
                             Bairro de destino
