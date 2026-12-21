@@ -61,9 +61,11 @@ namespace BipiEntregasWeb.Controllers
         // GET
         // ==========================================
 
+        // idRepetir (opcional): código de uma entrega anterior do
+        // solicitante, usada para preencher o formulário novamente.
         [HttpGet]
         [Authorize(Roles = "Solicitante")]
-        public ActionResult Create()
+        public ActionResult Create(uint? idRepetir = null)
         {
             var idPessoa = HttpContext.Session.GetInt32("IdPessoa");
 
@@ -90,7 +92,47 @@ namespace BipiEntregasWeb.Controllers
             var solicitacaoEntregaViewModel =
                 new SolicitacaoEntregaViewModel();
 
+            // Solicitar novamente: copia endereços e descrição do item
+            // de uma entrega anterior do próprio solicitante.
+            // O frete é calculado novamente pela cotação.
+            if (idRepetir is > 0)
+            {
+                var entregaAnterior = _solicitacaoEntregaService
+                    .GetByIdAndSolicitante(idRepetir.Value, idAutenticado);
+
+                if (entregaAnterior != null)
+                {
+                    PreencherComEntregaAnterior(
+                        solicitacaoEntregaViewModel,
+                        entregaAnterior);
+
+                    ViewData["IdRepetido"] = entregaAnterior.Id;
+                }
+            }
+
             return View(solicitacaoEntregaViewModel);
+        }
+
+        // Copia para o formulário apenas os dados que o solicitante
+        // reaproveita: endereços de origem e destino e descrição do item.
+        // Código, status, datas e valor do frete não são copiados.
+        private static void PreencherComEntregaAnterior(
+            SolicitacaoEntregaViewModel viewModel,
+            Solicitacaoentrega entregaAnterior)
+        {
+            viewModel.RuaOrigem = entregaAnterior.RuaOrigem;
+            viewModel.NumeroOrigem = entregaAnterior.NumeroOrigem;
+            viewModel.BairroOrigem = entregaAnterior.BairroOrigem;
+            viewModel.CidadeOrigem = entregaAnterior.CidadeOrigem;
+            viewModel.CepOrigem = entregaAnterior.CepOrigem;
+
+            viewModel.RuaDestino = entregaAnterior.RuaDestino;
+            viewModel.NumeroDestino = entregaAnterior.NumeroDestino;
+            viewModel.BairroDestino = entregaAnterior.BairroDestino;
+            viewModel.CidadeDestino = entregaAnterior.CidadeDestino;
+            viewModel.CepDestino = entregaAnterior.CepDestino;
+
+            viewModel.DescricaoItem = entregaAnterior.DescricaoItem;
         }
 
         // ==========================================

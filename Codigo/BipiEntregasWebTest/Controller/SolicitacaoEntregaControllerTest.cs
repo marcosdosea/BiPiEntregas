@@ -484,6 +484,134 @@ public class SolicitacaoEntregaControllerTests
             Times.Once);
     }
 
+    [TestMethod]
+    public void Create_SemIdRepetir_DeveAbrirFormularioVazio()
+    {
+        // Arrange
+        AutenticarSolicitante();
+
+        // Act
+        var resultado = controller.Create();
+
+        // Assert
+        var view = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var model = Assert.IsInstanceOfType<SolicitacaoEntregaViewModel>(view.Model);
+
+        Assert.AreEqual(string.Empty, model.RuaOrigem);
+        Assert.AreEqual(string.Empty, model.DescricaoItem);
+        Assert.IsNull(view.ViewData["IdRepetido"]);
+
+        serviceMock.Verify(
+            service => service.GetByIdAndSolicitante(It.IsAny<uint>(), It.IsAny<uint>()),
+            Times.Never);
+    }
+
+    [TestMethod]
+    public void Create_ComIdRepetirDoSolicitante_DevePreencherEnderecosEItem()
+    {
+        // Arrange
+        AutenticarSolicitante();
+
+        serviceMock
+            .Setup(service => service.GetByIdAndSolicitante(20, 7))
+            .Returns(new Solicitacaoentrega
+            {
+                Id = 20,
+                IdSolicitante = 7,
+                Status = "CONCLUIDA",
+                ValorFrete = 14.13m,
+                RuaOrigem = "Rua das Flores", NumeroOrigem = "120", BairroOrigem = "Centro",
+                CidadeOrigem = "Aracaju", CepOrigem = "49000000",
+                RuaDestino = "Rua da Praia", NumeroDestino = "50", BairroDestino = "Atalaia",
+                CidadeDestino = "Aracaju", CepDestino = "49035000",
+                DescricaoItem = "Caixa com documentos"
+            });
+
+        // Act
+        var resultado = controller.Create(idRepetir: 20);
+
+        // Assert
+        var view = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var model = Assert.IsInstanceOfType<SolicitacaoEntregaViewModel>(view.Model);
+
+        Assert.AreEqual("Rua das Flores", model.RuaOrigem);
+        Assert.AreEqual("120", model.NumeroOrigem);
+        Assert.AreEqual("Centro", model.BairroOrigem);
+        Assert.AreEqual("Aracaju", model.CidadeOrigem);
+        Assert.AreEqual("49000000", model.CepOrigem);
+        Assert.AreEqual("Rua da Praia", model.RuaDestino);
+        Assert.AreEqual("50", model.NumeroDestino);
+        Assert.AreEqual("Atalaia", model.BairroDestino);
+        Assert.AreEqual("Aracaju", model.CidadeDestino);
+        Assert.AreEqual("49035000", model.CepDestino);
+        Assert.AreEqual("Caixa com documentos", model.DescricaoItem);
+
+        // Código, status e frete da entrega anterior não são copiados.
+        Assert.AreEqual(0u, model.Id);
+        Assert.AreEqual(string.Empty, model.Status);
+        Assert.AreEqual(0m, model.ValorFrete);
+        Assert.AreEqual(20u, view.ViewData["IdRepetido"]);
+
+        serviceMock.Verify(
+            service => service.GetByIdAndSolicitante(20, 7),
+            Times.Once);
+    }
+
+    [TestMethod]
+    public void Create_ComIdRepetirDeOutroSolicitanteOuInexistente_DeveAbrirFormularioVazio()
+    {
+        // Arrange
+        AutenticarSolicitante();
+
+        // O Service retorna null quando a entrega não pertence ao solicitante.
+        serviceMock
+            .Setup(service => service.GetByIdAndSolicitante(99, 7))
+            .Returns((Solicitacaoentrega?)null);
+
+        // Act
+        var resultado = controller.Create(idRepetir: 99);
+
+        // Assert
+        var view = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var model = Assert.IsInstanceOfType<SolicitacaoEntregaViewModel>(view.Model);
+
+        Assert.AreEqual(string.Empty, model.RuaOrigem);
+        Assert.AreEqual(string.Empty, model.DescricaoItem);
+        Assert.IsNull(view.ViewData["IdRepetido"]);
+    }
+
+    [TestMethod]
+    public void Create_ComIdRepetirZero_NaoDeveConsultarEntrega()
+    {
+        // Arrange
+        AutenticarSolicitante();
+
+        // Act
+        var resultado = controller.Create(idRepetir: 0);
+
+        // Assert
+        Assert.IsInstanceOfType<ViewResult>(resultado);
+
+        serviceMock.Verify(
+            service => service.GetByIdAndSolicitante(It.IsAny<uint>(), It.IsAny<uint>()),
+            Times.Never);
+    }
+
+    [TestMethod]
+    public void Create_ComIdRepetirSemEstarLogado_DeveRedirecionarParaLogin()
+    {
+        // Act
+        var resultado = controller.Create(idRepetir: 20);
+
+        // Assert
+        var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
+        Assert.AreEqual("Login", redirect.ActionName);
+
+        serviceMock.Verify(
+            service => service.GetByIdAndSolicitante(It.IsAny<uint>(), It.IsAny<uint>()),
+            Times.Never);
+    }
+
     private sealed class SessaoDeTeste : ISession
     {
         private readonly Dictionary<string, byte[]> valores = new();
