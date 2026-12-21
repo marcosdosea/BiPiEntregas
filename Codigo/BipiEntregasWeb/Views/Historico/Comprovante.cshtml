@@ -1,0 +1,359 @@
+﻿@model BipiEntregasWeb.Models.SolicitacaoEntregaViewModel
+@using System.Globalization
+
+@{
+    // Página independente do layout principal,
+    // para que a impressão contenha apenas o comprovante.
+    Layout = null;
+
+    var cultura = CultureInfo.GetCultureInfo("pt-BR");
+
+    var dataEmissao = ViewData["DataEmissao"] as DateTime? ?? DateTime.Now;
+
+    var statusDescricao = Model.Status switch
+    {
+        "CONCLUIDA" => "Entregue",
+        "CANCELADA" => "Cancelada",
+        _ => Model.Status
+    };
+
+    var statusClasse = Model.Status switch
+    {
+        "CONCLUIDA" => "concluida",
+        "CANCELADA" => "cancelada",
+        _ => ""
+    };
+}
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Comprovante BIP-@Model.Id - BiPi Entregas</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px 16px;
+            font-family: "Segoe UI", Arial, sans-serif;
+            font-size: 14px;
+            color: #1f2328;
+            background: #f4f5f7;
+        }
+
+        .comprovante {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 32px;
+            background: #ffffff;
+            border: 1px solid #d9dde5;
+            border-radius: 12px;
+        }
+
+        .comprovante-topo {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #e85f00;
+        }
+
+        .marca {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 800;
+            color: #e85f00;
+        }
+
+        .comprovante-topo h1 {
+            margin: 4px 0 0;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .codigo {
+            text-align: right;
+        }
+
+            .codigo strong {
+                display: block;
+                font-size: 20px;
+            }
+
+            .codigo span {
+                font-size: 12px;
+                color: #667085;
+            }
+
+        .status {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 3px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 999px;
+            border: 1px solid #667085;
+        }
+
+            .status.concluida {
+                color: #047857;
+                border-color: #047857;
+            }
+
+            .status.cancelada {
+                color: #b42318;
+                border-color: #b42318;
+            }
+
+        section {
+            padding: 16px 0;
+            border-bottom: 1px solid #e3e5ea;
+        }
+
+        h2 {
+            margin: 0 0 10px;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            color: #667085;
+        }
+
+        dl {
+            display: grid;
+            grid-template-columns: 160px 1fr;
+            gap: 6px 12px;
+            margin: 0;
+        }
+
+        dt {
+            color: #667085;
+        }
+
+        dd {
+            margin: 0;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .total {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            font-size: 16px;
+        }
+
+            .total strong {
+                font-size: 20px;
+            }
+
+        .rodape {
+            margin: 8px 0 0;
+            font-size: 12px;
+            color: #667085;
+        }
+
+        .acoes {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            max-width: 720px;
+            margin: 16px auto 0;
+        }
+
+            .acoes button,
+            .acoes a {
+                padding: 10px 18px;
+                font-size: 14px;
+                font-weight: 700;
+                text-decoration: none;
+                border-radius: 10px;
+                cursor: pointer;
+            }
+
+            .acoes button {
+                color: #ffffff;
+                background: #e85f00;
+                border: none;
+            }
+
+                .acoes button:hover {
+                    background: #c94f00;
+                }
+
+            .acoes a {
+                color: #343434;
+                background: #ffffff;
+                border: 1px solid #d9dde5;
+            }
+
+            .acoes button:focus-visible,
+            .acoes a:focus-visible {
+                outline: 2px solid #155eef;
+                outline-offset: 2px;
+            }
+
+        @@media (max-width: 560px) {
+            .comprovante {
+                padding: 20px;
+            }
+
+            .comprovante-topo {
+                flex-direction: column;
+            }
+
+            .codigo {
+                text-align: left;
+            }
+
+            dl {
+                grid-template-columns: 1fr;
+            }
+
+            dd {
+                margin-bottom: 6px;
+            }
+        }
+
+        /* Na impressão, mostra apenas o comprovante. */
+        @@media print {
+            body {
+                padding: 0;
+                background: #ffffff;
+            }
+
+            .comprovante {
+                max-width: none;
+                border: none;
+                padding: 0;
+            }
+
+            .acoes {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <main class="comprovante">
+
+        <!-- CABEÇALHO -->
+        <header class="comprovante-topo">
+
+            <div>
+                <p class="marca">BiPi Entregas</p>
+                <h1>Comprovante de entrega</h1>
+            </div>
+
+            <div class="codigo">
+                <span>Código da entrega</span>
+                <strong>BIP-@Model.Id</strong>
+                <span class="status @statusClasse">@statusDescricao</span>
+            </div>
+
+        </header>
+
+        <!-- DADOS DA SOLICITAÇÃO -->
+        <section>
+            <h2>Solicitação</h2>
+
+            <dl>
+                <dt>Data da solicitação</dt>
+                <dd>@Model.DataCriacao.ToString("dd/MM/yyyy HH:mm", cultura)</dd>
+
+                <dt>Status</dt>
+                <dd>@statusDescricao</dd>
+            </dl>
+        </section>
+
+        <!-- ORIGEM -->
+        <section>
+            <h2>Origem</h2>
+
+            <dl>
+                <dt>Endereço</dt>
+                <dd>@Model.RuaOrigem, @Model.NumeroOrigem</dd>
+
+                <dt>Bairro</dt>
+                <dd>@Model.BairroOrigem</dd>
+
+                <dt>Cidade</dt>
+                <dd>@Model.CidadeOrigem</dd>
+
+                <dt>CEP</dt>
+                <dd>@Model.CepOrigem</dd>
+            </dl>
+        </section>
+
+        <!-- DESTINO -->
+        <section>
+            <h2>Destino</h2>
+
+            <dl>
+                <dt>Endereço</dt>
+                <dd>@Model.RuaDestino, @Model.NumeroDestino</dd>
+
+                <dt>Bairro</dt>
+                <dd>@Model.BairroDestino</dd>
+
+                <dt>Cidade</dt>
+                <dd>@Model.CidadeDestino</dd>
+
+                <dt>CEP</dt>
+                <dd>@Model.CepDestino</dd>
+            </dl>
+        </section>
+
+        <!-- ITEM -->
+        <section>
+            <h2>Item</h2>
+
+            <dl>
+                <dt>Descrição</dt>
+                <dd>@Model.DescricaoItem</dd>
+
+                <dt>Peso</dt>
+                <dd>@Model.Peso.ToString("N2", cultura) kg</dd>
+
+                <dt>Dimensões</dt>
+                <dd>@Model.Dimensoes</dd>
+            </dl>
+        </section>
+
+        <!-- VALOR -->
+        <div class="total">
+            <span>Valor do frete</span>
+            <strong>@Model.ValorFrete.ToString("C", cultura)</strong>
+        </div>
+
+        <p class="rodape">
+            Comprovante emitido em
+            @dataEmissao.ToString("dd/MM/yyyy 'às' HH:mm", cultura).
+        </p>
+
+    </main>
+
+    <!-- AÇÕES (não aparecem na impressão) -->
+    <div class="acoes">
+        <button type="button" onclick="window.print()">
+            Imprimir
+        </button>
+
+        <a asp-controller="Historico"
+           asp-action="Details"
+           asp-route-id="@Model.Id">
+            Voltar aos detalhes
+        </a>
+    </div>
+
+</body>
+</html>
