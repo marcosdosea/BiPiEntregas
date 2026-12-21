@@ -118,5 +118,53 @@ namespace BipiEntregasWeb.Controllers
         }
 
 
+        // Gerar comprovante de entrega para impressão
+        // GET: Historico/Comprovante/5
+        // Reutiliza GetHistoryDetails: o usuário só acessa
+        // comprovantes das próprias entregas.
+        [HttpGet]
+        public ActionResult Comprovante(uint id)
+        {
+            // Identifica o usuário autenticado.
+            var idPessoa = HttpContext.Session.GetInt32("IdPessoa");
+
+            if (idPessoa == null || idPessoa <= 0)
+            {
+                return RedirectToAction("Login", "Pessoa");
+            }
+
+            // Obtém o perfil ativo na sessão.
+            var perfil = HttpContext.Session.GetString("PerfilAtivo");
+
+            if (perfil != "S" && perfil != "E")
+            {
+                return StatusCode(403);
+            }
+
+            // Verifica se o identificador é válido.
+            if (id == 0)
+            {
+                return BadRequest();
+            }
+
+            // Consulta a entrega restringindo ao usuário e perfil.
+            var entrega = _solicitacaoEntregaService.GetHistoryDetails(
+                id,
+                (uint)idPessoa.Value,
+                perfil);
+
+            if (entrega == null)
+            {
+                return NotFound();
+            }
+
+            var model = _mapper.Map<
+                SolicitacaoEntregaViewModel>(entrega);
+
+            // Data e hora em que o comprovante foi gerado.
+            ViewData["DataEmissao"] = DateTime.Now;
+
+            return View(model);
+        }
     }
 }

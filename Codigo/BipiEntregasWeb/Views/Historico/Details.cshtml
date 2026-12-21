@@ -37,11 +37,24 @@
             </p>
         </div>
 
-        <a asp-controller="Historico"
-           asp-action="Index"
-           class="btn btn-outline-secondary">
-            Voltar ao histórico
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+
+            <a asp-controller="Historico"
+               asp-action="Comprovante"
+               asp-route-id="@Model.Id"
+               target="_blank"
+               rel="noopener"
+               class="btn btn-primary">
+                Imprimir comprovante
+            </a>
+
+            <a asp-controller="Historico"
+               asp-action="Index"
+               class="btn btn-outline-secondary">
+                Voltar ao histórico
+            </a>
+
+        </div>
 
     </div>
 

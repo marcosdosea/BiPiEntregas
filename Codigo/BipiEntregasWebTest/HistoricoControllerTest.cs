@@ -589,5 +589,164 @@ namespace BipiEntregasWebTest
                 s => s.GetHistoryDetails(7u, 20u, "E"),
                 Times.Once);
         }
+
+        // ========================================
+        // TESTES DO COMPROVANTE
+        // ========================================
+
+        [TestMethod]
+        public void Comprovante_QuandoUsuarioNaoAutenticado_DeveRedirecionarParaLogin()
+        {
+            // Act
+            var resultado = controller.Comprovante(5);
+
+            // Assert
+            var redirect = resultado as RedirectToActionResult;
+
+            Assert.IsNotNull(redirect);
+            Assert.AreEqual("Login", redirect.ActionName);
+            Assert.AreEqual("Pessoa", redirect.ControllerName);
+
+            serviceMock.Verify(
+                s => s.GetHistoryDetails(
+                    It.IsAny<uint>(),
+                    It.IsAny<uint>(),
+                    It.IsAny<string>()),
+                Times.Never);
+        }
+
+        [TestMethod]
+        public void Comprovante_QuandoPerfilNaoAutorizado_DeveRetornar403()
+        {
+            // Arrange
+            ConfigurarSessao(10, "A");
+
+            // Act
+            var resultado = controller.Comprovante(5);
+
+            // Assert
+            var status = resultado as StatusCodeResult;
+
+            Assert.IsNotNull(status);
+            Assert.AreEqual(403, status.StatusCode);
+
+            serviceMock.Verify(
+                s => s.GetHistoryDetails(
+                    It.IsAny<uint>(),
+                    It.IsAny<uint>(),
+                    It.IsAny<string>()),
+                Times.Never);
+        }
+
+        [TestMethod]
+        public void Comprovante_QuandoIdEhZero_DeveRetornarBadRequest()
+        {
+            // Arrange
+            ConfigurarSessao(10, "S");
+
+            // Act
+            var resultado = controller.Comprovante(0);
+
+            // Assert
+            Assert.IsInstanceOfType(resultado, typeof(BadRequestResult));
+
+            serviceMock.Verify(
+                s => s.GetHistoryDetails(
+                    It.IsAny<uint>(),
+                    It.IsAny<uint>(),
+                    It.IsAny<string>()),
+                Times.Never);
+        }
+
+        [TestMethod]
+        public void Comprovante_QuandoEntregaPertenceAoSolicitante_DeveRetornarViewComDados()
+        {
+            // Arrange
+            ConfigurarSessao(10, "S");
+
+            var entrega = NovaEntrega(5);
+            var viewModel = NovoViewModel(5);
+
+            serviceMock
+                .Setup(s => s.GetHistoryDetails(5u, 10u, "S"))
+                .Returns(entrega);
+
+            mapperMock
+                .Setup(m => m.Map<SolicitacaoEntregaViewModel>(
+                    entrega))
+                .Returns(viewModel);
+
+            // Act
+            var resultado = controller.Comprovante(5);
+
+            // Assert
+            var view = resultado as ViewResult;
+
+            Assert.IsNotNull(view);
+            Assert.AreSame(viewModel, view.Model);
+            Assert.IsInstanceOfType(
+                view.ViewData["DataEmissao"],
+                typeof(DateTime));
+
+            serviceMock.Verify(
+                s => s.GetHistoryDetails(5u, 10u, "S"),
+                Times.Once);
+        }
+
+        [TestMethod]
+        public void Comprovante_QuandoEntregadorAutenticado_DeveConsultarComPerfilCorreto()
+        {
+            // Arrange
+            ConfigurarSessao(20, "E");
+
+            var entrega = NovaEntrega(7);
+            var viewModel = NovoViewModel(7);
+
+            serviceMock
+                .Setup(s => s.GetHistoryDetails(7u, 20u, "E"))
+                .Returns(entrega);
+
+            mapperMock
+                .Setup(m => m.Map<SolicitacaoEntregaViewModel>(
+                    entrega))
+                .Returns(viewModel);
+
+            // Act
+            var resultado = controller.Comprovante(7);
+
+            // Assert
+            var view = resultado as ViewResult;
+
+            Assert.IsNotNull(view);
+            Assert.AreSame(viewModel, view.Model);
+
+            serviceMock.Verify(
+                s => s.GetHistoryDetails(7u, 20u, "E"),
+                Times.Once);
+        }
+
+        [TestMethod]
+        public void Comprovante_QuandoEntregaNaoPertenceAoUsuario_DeveRetornarNotFound()
+        {
+            // Arrange
+            ConfigurarSessao(10, "S");
+
+            // O Service retorna null para entregas de outro usuário
+            // ou inexistentes.
+            serviceMock
+                .Setup(s => s.GetHistoryDetails(99u, 10u, "S"))
+                .Returns((Solicitacaoentrega?)null);
+
+            // Act
+            var resultado = controller.Comprovante(99);
+
+            // Assert
+            Assert.IsInstanceOfType(resultado, typeof(NotFoundResult));
+
+            mapperMock.Verify(
+                m => m.Map<SolicitacaoEntregaViewModel>(
+                    It.IsAny<object>()),
+                Times.Never);
+        }
     }
 }
