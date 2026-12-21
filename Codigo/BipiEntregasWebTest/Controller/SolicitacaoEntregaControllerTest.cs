@@ -207,6 +207,156 @@ public class SolicitacaoEntregaControllerTests
     }
 
     [TestMethod]
+    public void Acompanhar_SemFiltro_DeveExibirTodasAsEntregasEIndicadores()
+    {
+        // Arrange
+        ConfigurarEntregasParaFiltro();
+
+        // Act
+        var resultado = controller.Acompanhar();
+
+        // Assert
+        var view = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var entregas = Assert.IsInstanceOfType<List<SolicitacaoEntregaViewModel>>(view.Model);
+
+        Assert.HasCount(4, entregas);
+        Assert.AreEqual(4, view.ViewData["TotalPedidos"]);
+        Assert.AreEqual(1, view.ViewData["TotalEmRota"]);
+        Assert.AreEqual(1, view.ViewData["TotalEntregues"]);
+        Assert.IsNull(view.ViewData["StatusFiltro"]);
+        Assert.IsNull(view.ViewData["Busca"]);
+    }
+
+    [TestMethod]
+    public void Acompanhar_ComFiltroDeStatus_DeveExibirApenasEntregasDoStatus()
+    {
+        // Arrange
+        ConfigurarEntregasParaFiltro();
+
+        // Act
+        var resultado = controller.Acompanhar(status: "concluida");
+
+        // Assert
+        var view = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var entregas = Assert.IsInstanceOfType<List<SolicitacaoEntregaViewModel>>(view.Model);
+
+        Assert.HasCount(1, entregas);
+        Assert.AreEqual(12u, entregas[0].Id);
+        Assert.AreEqual("CONCLUIDA", view.ViewData["StatusFiltro"]);
+
+        // Os indicadores continuam considerando todos os pedidos.
+        Assert.AreEqual(4, view.ViewData["TotalPedidos"]);
+    }
+
+    [TestMethod]
+    public void Acompanhar_ComStatusInvalido_DeveIgnorarFiltro()
+    {
+        // Arrange
+        ConfigurarEntregasParaFiltro();
+
+        // Act
+        var resultado = controller.Acompanhar(status: "QUALQUER");
+
+        // Assert
+        var view = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var entregas = Assert.IsInstanceOfType<List<SolicitacaoEntregaViewModel>>(view.Model);
+
+        Assert.HasCount(4, entregas);
+        Assert.IsNull(view.ViewData["StatusFiltro"]);
+    }
+
+    [TestMethod]
+    [DataRow("BIP-11")]
+    [DataRow("bip11")]
+    [DataRow("11")]
+    public void Acompanhar_ComBuscaPorCodigo_DeveExibirEntregaCorrespondente(string busca)
+    {
+        // Arrange
+        ConfigurarEntregasParaFiltro();
+
+        // Act
+        var resultado = controller.Acompanhar(busca: busca);
+
+        // Assert
+        var view = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var entregas = Assert.IsInstanceOfType<List<SolicitacaoEntregaViewModel>>(view.Model);
+
+        Assert.HasCount(1, entregas);
+        Assert.AreEqual(11u, entregas[0].Id);
+    }
+
+    [TestMethod]
+    public void Acompanhar_ComBuscaPorCidade_DeveIgnorarMaiusculasEMinusculas()
+    {
+        // Arrange
+        ConfigurarEntregasParaFiltro();
+
+        // Act
+        var resultado = controller.Acompanhar(busca: "  itabaiana ");
+
+        // Assert
+        var view = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var entregas = Assert.IsInstanceOfType<List<SolicitacaoEntregaViewModel>>(view.Model);
+
+        Assert.HasCount(2, entregas);
+        CollectionAssert.AreEquivalent(
+            new[] { 11u, 13u },
+            entregas.Select(e => e.Id).ToList());
+        Assert.AreEqual("itabaiana", view.ViewData["Busca"]);
+    }
+
+    [TestMethod]
+    public void Acompanhar_ComStatusEBusca_DeveAplicarOsDoisFiltros()
+    {
+        // Arrange
+        ConfigurarEntregasParaFiltro();
+
+        // Act
+        var resultado = controller.Acompanhar(status: "CANCELADA", busca: "Itabaiana");
+
+        // Assert
+        var view = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var entregas = Assert.IsInstanceOfType<List<SolicitacaoEntregaViewModel>>(view.Model);
+
+        Assert.HasCount(1, entregas);
+        Assert.AreEqual(13u, entregas[0].Id);
+    }
+
+    [TestMethod]
+    public void Acompanhar_ComBuscaSemResultado_DeveRetornarListaVazia()
+    {
+        // Arrange
+        ConfigurarEntregasParaFiltro();
+
+        // Act
+        var resultado = controller.Acompanhar(busca: "BIP-999");
+
+        // Assert
+        var view = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var entregas = Assert.IsInstanceOfType<List<SolicitacaoEntregaViewModel>>(view.Model);
+
+        Assert.HasCount(0, entregas);
+        Assert.AreEqual(4, view.ViewData["TotalPedidos"]);
+    }
+
+    // Entregas do solicitante 7 usadas nos testes do filtro.
+    private void ConfigurarEntregasParaFiltro()
+    {
+        sessao.SetInt32("IdPessoa", 7);
+        sessao.SetString("PerfilAtivo", "S");
+
+        serviceMock
+            .Setup(service => service.GetBySolicitante(7))
+            .Returns(new[]
+            {
+                new Solicitacaoentrega { Id = 10, IdSolicitante = 7, Status = "PENDENTE", CidadeDestino = "Aracaju" },
+                new Solicitacaoentrega { Id = 11, IdSolicitante = 7, Status = "EM_ANDAMENTO", CidadeDestino = "Itabaiana" },
+                new Solicitacaoentrega { Id = 12, IdSolicitante = 7, Status = "CONCLUIDA", CidadeDestino = "Lagarto" },
+                new Solicitacaoentrega { Id = 13, IdSolicitante = 7, Status = "CANCELADA", CidadeDestino = "Itabaiana" }
+            });
+    }
+
+    [TestMethod]
     public void AcompanharDetalhes_QuandoNaoEstaLogado_DeveRedirecionarParaLogin()
     {
         // Act

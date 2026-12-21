@@ -329,8 +329,20 @@ namespace BipiEntregasWeb.Controllers
         // CSU05 - ACOMPANHAR ENTREGA
         // ==========================================
 
+        // Status aceitos pelo filtro da tela Acompanhar.
+        private static readonly string[] STATUS_FILTRO_ACOMPANHAR =
+        {
+            "PENDENTE",
+            "EM_ANDAMENTO",
+            "CONCLUIDA",
+            "CANCELADA"
+        };
+
+        // Lista as entregas do solicitante.
+        // Permite filtrar por status e buscar pelo código BIP
+        // ou pela cidade de destino. Sem parâmetros, lista todas.
         [HttpGet]
-        public ActionResult Acompanhar()
+        public ActionResult Acompanhar(string? status = null, string? busca = null)
         {
             var idPessoa = HttpContext.Session.GetInt32("IdPessoa");
 
@@ -345,14 +357,74 @@ namespace BipiEntregasWeb.Controllers
             }
 
             var solicitacoes = _solicitacaoEntregaService
-                .GetBySolicitante((uint)idPessoa.Value);
+                .GetBySolicitante((uint)idPessoa.Value)
+                .ToList();
+
+            // Status desconhecido é ignorado e a listagem mostra todos.
+            var statusFiltro = status?.Trim().ToUpperInvariant();
+
+            if (!STATUS_FILTRO_ACOMPANHAR.Contains(statusFiltro))
+            {
+                statusFiltro = null;
+            }
+
+            var termoBusca = string.IsNullOrWhiteSpace(busca)
+                ? null
+                : busca.Trim();
+
+            var filtradas = FiltrarAcompanhamento(
+                solicitacoes,
+                statusFiltro,
+                termoBusca);
+
+            // Os indicadores consideram todos os pedidos do solicitante,
+            // independentemente do filtro aplicado.
+            ViewData["TotalPedidos"] = solicitacoes.Count;
+            ViewData["TotalEmRota"] = solicitacoes.Count(s => s.Status == "EM_ANDAMENTO");
+            ViewData["TotalEntregues"] = solicitacoes.Count(s => s.Status == "CONCLUIDA");
+            ViewData["StatusFiltro"] = statusFiltro;
+            ViewData["Busca"] = termoBusca;
 
             var model = _mapper
-                .Map<List<SolicitacaoEntregaViewModel>>(solicitacoes);
+                .Map<List<SolicitacaoEntregaViewModel>>(filtradas);
 
             return View(
                 "~/Views/AcompanharEntrega/Acompanhar.cshtml",
                 model);
+        }
+
+        // Aplica o filtro por status e a busca por código BIP
+        // ou cidade de destino sobre as entregas do solicitante.
+        private static List<Solicitacaoentrega> FiltrarAcompanhamento(
+            IEnumerable<Solicitacaoentrega> solicitacoes,
+            string? status,
+            string? busca)
+        {
+            var consulta = solicitacoes;
+
+            if (status != null)
+            {
+                consulta = consulta.Where(s => s.Status == status);
+            }
+
+            if (busca != null)
+            {
+                // Aceita "BIP-15", "bip15" ou apenas "15".
+                var codigo = busca.ToUpperInvariant().StartsWith("BIP")
+                    ? busca[3..].TrimStart('-', ' ')
+                    : busca;
+
+                var buscaPorCodigo = uint.TryParse(codigo, out var id);
+
+                consulta = consulta.Where(s =>
+                    (buscaPorCodigo && s.Id == id) ||
+                    (s.CidadeDestino != null &&
+                     s.CidadeDestino.Contains(
+                         busca,
+                         StringComparison.OrdinalIgnoreCase)));
+            }
+
+            return consulta.ToList();
         }
 
         // CSU05 - Consultar detalhes de uma entrega
