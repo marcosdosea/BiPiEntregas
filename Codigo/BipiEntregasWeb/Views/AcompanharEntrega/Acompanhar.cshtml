@@ -9,11 +9,27 @@
         .OrderByDescending(p => p.DataCriacao)
         .ToList();
 
-    var emRota = pedidos.Count(
-        p => p.Status == "EM_ANDAMENTO");
+    // Indicadores calculados pelo controller sobre todos os pedidos.
+    var total = ViewData["TotalPedidos"] as int? ?? pedidos.Count;
 
-    var entregues = pedidos.Count(
-        p => p.Status == "CONCLUIDA");
+    var emRota = ViewData["TotalEmRota"] as int?
+        ?? pedidos.Count(p => p.Status == "EM_ANDAMENTO");
+
+    var entregues = ViewData["TotalEntregues"] as int?
+        ?? pedidos.Count(p => p.Status == "CONCLUIDA");
+
+    var statusFiltro = ViewData["StatusFiltro"] as string;
+    var busca = ViewData["Busca"] as string;
+    var filtroAtivo = statusFiltro != null || busca != null;
+
+    var opcoesStatus = new (string? Valor, string Texto)[]
+    {
+        (null, "Todos"),
+        ("PENDENTE", "Aguardando"),
+        ("EM_ANDAMENTO", "Em rota"),
+        ("CONCLUIDA", "Entregues"),
+        ("CANCELADA", "Canceladas")
+    };
 }
 
 <div class="aco-pagina">
@@ -42,7 +58,7 @@
 
                 <div class="aco-indicador">
                     <strong class="aco-laranja">
-                        @pedidos.Count
+                        @total
                     </strong>
                     <span>Total</span>
                 </div>
@@ -63,8 +79,70 @@
 
             </div>
 
+            <!-- FILTRO E BUSCA -->
+            @if (total > 0)
+            {
+                <form asp-controller="SolicitacaoEntrega"
+                      asp-action="Acompanhar"
+                      method="get"
+                      class="aco-filtro"
+                      role="search">
+
+                    @if (statusFiltro != null)
+                    {
+                        <input type="hidden" name="status" value="@statusFiltro" />
+                    }
+
+                    <label for="buscaPedido" class="visually-hidden">
+                        Buscar por código BIP ou cidade de destino
+                    </label>
+
+                    <div class="aco-busca">
+                        <input type="search"
+                               id="buscaPedido"
+                               name="busca"
+                               value="@busca"
+                               maxlength="60"
+                               placeholder="Código BIP ou cidade de destino" />
+
+                        <button type="submit">Buscar</button>
+                    </div>
+                </form>
+
+                <nav class="aco-filtro-status" aria-label="Filtrar pedidos por status">
+                    @foreach (var opcao in opcoesStatus)
+                    {
+                        var selecionado = opcao.Valor == statusFiltro;
+
+                        <a asp-controller="SolicitacaoEntrega"
+                           asp-action="Acompanhar"
+                           asp-route-status="@opcao.Valor"
+                           asp-route-busca="@busca"
+                           class="aco-chip @(selecionado ? "ativo" : "")"
+                           aria-current="@(selecionado ? "true" : null)">
+                            @opcao.Texto
+                        </a>
+                    }
+                </nav>
+            }
+
             <!-- LISTAGEM DOS PEDIDOS -->
-            @if (!pedidos.Any())
+            @if (total > 0 && !pedidos.Any() && filtroAtivo)
+            {
+                <div class="aco-vazio" role="status">
+                    <h2>Nenhum pedido encontrado</h2>
+                    <p>
+                        Nenhum pedido corresponde ao filtro selecionado.
+                    </p>
+
+                    <a asp-controller="SolicitacaoEntrega"
+                       asp-action="Acompanhar"
+                       class="aco-botao-voltar">
+                        Limpar filtro
+                    </a>
+                </div>
+            }
+            else if (!pedidos.Any())
             {
                 <div class="aco-vazio">
                     <h2>Nenhum pedido encontrado</h2>

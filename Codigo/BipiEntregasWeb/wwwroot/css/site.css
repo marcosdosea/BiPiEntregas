@@ -3396,6 +3396,76 @@ body.bipi-auth-page {
     color: #00986b;
 }
 
+/* FILTRO E BUSCA */
+
+.aco-filtro {
+    margin-bottom: 10px;
+}
+
+.aco-busca {
+    display: flex;
+    gap: 8px;
+}
+
+    .aco-busca input {
+        flex: 1;
+        min-width: 0;
+        padding: 10px 12px;
+        font-size: 13px;
+        border: 1px solid #e3e5ea;
+        border-radius: 12px;
+        background: white;
+    }
+
+        .aco-busca input:focus {
+            outline: 2px solid var(--bipi-focus);
+            outline-offset: 1px;
+        }
+
+    .aco-busca button {
+        padding: 10px 14px;
+        font-size: 13px;
+        font-weight: 700;
+        color: white;
+        background: #ff7900;
+        border: none;
+        border-radius: 12px;
+    }
+
+        .aco-busca button:hover {
+            background: #e06a00;
+        }
+
+.aco-filtro-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 18px;
+}
+
+.aco-chip {
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #4b4f57;
+    text-decoration: none;
+    background: white;
+    border: 1px solid #e3e5ea;
+    border-radius: 999px;
+    transition: .2s;
+}
+
+    .aco-chip:hover {
+        border-color: #ff7900;
+        color: #c45c00;
+    }
+
+    .aco-chip.ativo {
+        color: white;
+        background: #ff7900;
+        border-color: #ff7900;
+    }
+
 /* PEDIDOS */
 
 .aco-pedido {
